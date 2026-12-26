@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 2 of 7: Design |
-| Version | 1.6, waiting for approval with M4. D9 was approved on 26 December 2026 (1.4 was approved with M3 on 26 December 2026; changes are in `CHANGELOG.md`) |
+| Version | 1.7, waiting for approval with M5. 1.6 was approved with M4 on 26 December 2026 (1.4 was approved with M3 on 26 December 2026; changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Based on | `01-requirements.md` version 1.1 |
 | Covers | PC version (F1 to F13) |
@@ -249,7 +249,11 @@ Failures can be planned one by one, or random with a seed. With a seed, each fai
 4. When everything settles, compare three records: the expected result, our ledger and the **bank's own database**.
 5. Repeat with 5 different seeds.
 
-**Pass:** no payment reversed twice, no case lost, correct compensation, and a balanced ledger. Every case is closed or waiting for a person with a reason. The run prints its random seed, so any failure can be repeated.
+**Pass:** no payment reversed twice, no case lost, correct compensation, and a balanced ledger. Every case is closed or waiting for a person with a reason.
+
+The seed repeats the payments and the bank's planned failures. It does **not** repeat the exact moment at which a process dies, because that also depends on the computer. Every run is therefore a little different, and a failure may need several runs to appear again. Results are in `05-break-it-results.md`.
+
+The clock runs 60 times faster than real time, and each run crosses midnight, so that using the wrong date for compensation is noticed.
 
 ## 10. Technology
 

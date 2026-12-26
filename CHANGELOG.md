@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (M5 "break it" run), 26 December 2026
+
+- `scripts/break_it.sh`: 1,000 payments for each of 5 seeds, while real processes are killed, database connections are cut and the bank fails. Results: `docs/05-break-it-results.md`
+- Independent checker, tested with 14 planted mistakes
+- A real process is killed at each of the 7 crash points
+- The simulated bank's clock can run fast
+- Design 1.7: corrected the claim that a seed repeats any failure exactly
+- The run missed a planted bug at first, because it ended before midnight. Fixed, and all seeds were run again
+
 ## 0.5.0 (M4 detection and people), 26 December 2026
 
 - Detector: `python -m refundsafe.detector` finds failed payments without a complaint
