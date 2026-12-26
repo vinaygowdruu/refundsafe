@@ -1,0 +1,19 @@
+# Exact versions. Made from requirements.in on Python 3.12.
+alembic==1.20.1
+coverage==7.18.0
+hypothesis==6.179.0
+iniconfig==2.3.1
+Mako==1.4.3
+MarkupSafe==3.0.4
+packaging==26.4
+pluggy==1.7.0
+psycopg==3.3.11
+psycopg-binary==3.3.11
+Pygments==2.21.1
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.8
+sortedcontainers==2.4.0
+SQLAlchemy==2.1.10
+typing_extensions==4.16.0
+tzdata==2026.6

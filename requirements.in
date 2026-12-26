@@ -1,0 +1,8 @@
+psycopg[binary]
+sqlalchemy
+alembic
+tzdata
+pytest
+pytest-cov
+hypothesis
+ruff
