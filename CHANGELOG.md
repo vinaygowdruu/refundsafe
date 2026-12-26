@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 (M7 message reader), 27 December 2026
+
+- Customers can choose a payment that failed, or describe it in a message
+- A small model (Qwen3 1.7B) reads messages on this computer, without internet. It is optional: `scripts/get_model.sh`
+- Its answer is checked: an ID or amount that is not in the message is refused, and only the customer's own payments are searched
+- Messages go to a person when the model is off, too slow or wrong twice. New page for operations: Messages
+- Design 1.9: a date never finds a payment by itself, because the real model invented one
+- Tests added after a sabotage check found three gaps: part of an ID, brackets in a message, and customers answering messages
+- The detector changed, so the full "break it" run was repeated: all 5 seeds passed
+
 ## 0.7.0 (M6 API and screens), 27 December 2026
 
 - Web app on port 8160: case list, case page, approvals, manual review, "paid another way", and a customer's own page

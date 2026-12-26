@@ -53,6 +53,10 @@ The worker changed in M6: it now writes each lost reply into the history. So all
 
 The payments are the same as in the first run, but the processes died at other moments, so the numbers differ a little.
 
+## Third full run, version 0.8.0
+
+The detector changed in M7: it can now also look at one payment when a customer asks. So all 5 seeds were run again on 27 December 2026. **Passed for all 5 seeds:** 4,513 cases, 4,279 refunds, 2,777 compensations, 720 processes killed, 2,890 of 11,615 bank requests went wrong on purpose, and 0 payments were paid twice, lost or wrong.
+
 ## How we know the test works
 
 1. **Independent checker.** It uses none of RefundSafe's or the bank's code, and compares the plan, our database and the bank's database.
