@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 2 of 7: Design |
-| Version | 1.4, waiting for approval with M3 (1.3 was approved with M2 on 26 December 2026; changes are in `CHANGELOG.md`) |
+| Version | 1.5, waiting for approval with M4 (1.4 was approved with M3 on 26 December 2026; changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Based on | `01-requirements.md` version 1.1 |
 | Covers | PC version (F1 to F13) |
@@ -63,14 +63,17 @@ stateDiagram-v2
   REVERSED --> COMPENSATING: late
   COMPENSATING --> CLOSED: bank confirms
   COMPENSATING --> MANUAL_REVIEW: bank refuses or 5 checks unclear
-  MANUAL_REVIEW --> READY: no reversal started, person clears it
+  MANUAL_REVIEW --> READY: no reversal started, bank confirms the failure, within limit
+  MANUAL_REVIEW --> AWAITING_APPROVAL: same, but above limit
   MANUAL_REVIEW --> REVERSING: check the same key again
   MANUAL_REVIEW --> COMPENSATING: check the same key again
-  MANUAL_REVIEW --> REJECTED: no valid claim
+  MANUAL_REVIEW --> REJECTED: bank says the payment succeeded
 ```
 
 - Any move not shown is refused by the code.
 - A declined approval goes to a person because the customer may still be owed the money.
+- **A person in manual review can only ask for another look.** The bank's answer and the rules decide what happens next. In version 1.4, one operations person could have sent a declined ₹15,000 refund straight to the bank.
+- After a decline, a refund above the limit needs approval again, from a **different** approver.
 - A person in manual review **cannot create a new key** for a movement that was already sent. They can only check it again.
 - **Nobody can resend a movement 24 hours after it was first sent,** even with the same key. Its status can still be checked.
 - `REJECTED` is not allowed once a movement has been sent.
@@ -122,7 +125,7 @@ Reversals and compensation use the same path.
 | `rules` | rule ID, version, values, effective from | Unique rule ID and version |
 | `cases` | id, reference, payment, state, deadline, rule version, lease, row version | **Unique payment** |
 | `movements` | id, case, kind, key, amount, status, bank reference, bank time, first sent time, checks made | **Unique case and kind; unique key** |
-| `approvals` | case, approver, decision, reason, time | One decision per case |
+| `approvals` | case, approver, decision, reason, time | One decision per approver on each case |
 | `ledger_transactions` | id, movement or case, kind, time | Unique source and kind |
 | `ledger_entries` | transaction, account, debit, credit | **Debits equal credits, checked at commit** |
 | `audit_events` | case, who, from state, to state, rule ID and version, time | **Add only** |
@@ -169,6 +172,8 @@ compensation  = days late x ₹100
 | Failed | Open a case, or continue the existing one |
 | Still pending | Check again later; if still pending on the deadline date, send to a person |
 | Succeeded | No case |
+| No reply | Ask again later; on the deadline date, 3 tries and then a person |
+| Unknown payment, or another amount or type | A person |
 
 ## 7. Message reader
 
@@ -313,7 +318,9 @@ refundsafe/
 | D7 | When an approval is declined, what happens? | A person reviews it, because the money may still be owed |
 | D8 | If a payment is still pending on its deadline date? | Send it to a person; never reverse a payment that may still succeed |
 
-### Open, to decide before M4
+### Open, to decide before M8
+
+Until D9 is decided, these cases stay in manual review and no money moves.
 
 | ID | Question | Suggestion |
 |---|---|---|

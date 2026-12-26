@@ -7,6 +7,7 @@ simulated, so nobody has to wait.
 import threading
 import time
 from collections import Counter
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 import httpx
@@ -141,7 +142,9 @@ def many_random_failures(demo: Demo) -> None:
     print(f"  Paid twice               {sum(times > 1 for times in paid.values())}")
 
 
-def main() -> None:
+@contextmanager
+def running():
+    """Start with empty test databases and a real bank server."""
     settings = load_settings()
     owner = make_engine(settings.test_database_url)
     app = make_engine(settings.test_app_database_url)
@@ -157,12 +160,16 @@ def main() -> None:
     try:
         with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=0.3) as http:
             http.put("/sim/settings", json={"hang_seconds": 0.5, "slow_seconds": 0.1})
-            demo = Demo(http, owner, app, bank_engine)
-            one_hard_case(demo)
-            many_random_failures(demo)
+            yield Demo(http, owner, app, bank_engine)
     finally:
         server.should_exit = True
         thread.join()
+
+
+def main() -> None:
+    with running() as demo:
+        one_hard_case(demo)
+        many_random_failures(demo)
     print("\nDemo finished.")
 
 

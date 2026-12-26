@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 (M4 detection and people), 26 December 2026
+
+- Detector: `python -m refundsafe.detector` finds failed payments without a complaint
+- Approvals above Rs 10,000, with no self-approval
+- Manual review: a person can ask for another look, and the bank and the rules decide
+- Missing rules: three tries, then a person
+- Demo: `scripts/demo.sh` shows M4
+- Design 1.5: closed a gap where one person could push a declined refund through. A new move, `MANUAL_REVIEW` to `AWAITING_APPROVAL`, and one decision per approver
+- D9 is still open, so a refund that the bank refuses for good waits with a person
+- Test added after a sabotage check found a gap: a review gives five new checks
+
 ## 0.4.0 (M3 safe money movement), 26 December 2026
 
 - Bank client that never mistakes "no reply" for "no"
