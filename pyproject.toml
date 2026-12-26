@@ -1,6 +1,6 @@
 [project]
 name = "refundsafe"
-version = "0.2.0"
+version = "0.3.0"
 description = "Returns failed UPI payments exactly once, and pays compensation when late"
 requires-python = ">=3.12"
 # Packages are listed in requirements.in and fixed in requirements.lock.
@@ -8,6 +8,13 @@ requires-python = ">=3.12"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
+filterwarnings = [
+    "error",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
+
+[tool.coverage.run]
+omit = ["bank_sim/__main__.py"]
 
 [tool.ruff]
 line-length = 100
@@ -19,4 +26,4 @@ select = ["E", "F", "I", "B", "UP", "S"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S608"]
-"scripts/demo.py" = ["BLE001"]
+"scripts/demo_m1.py" = ["BLE001"]
