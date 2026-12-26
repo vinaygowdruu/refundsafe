@@ -74,7 +74,9 @@ make_db bank_sim_test bank_sim
 
 echo "4/4 Installing Python packages and creating tables"
 [ -x "$VENV/bin/python" ] || "$PYTHON" -m venv "$VENV"
-"$VENV/bin/pip" install -q --disable-pip-version-check -r requirements.lock
+FROM=()   # offline/ is made by scripts/offline_bundle.sh
+[ ! -d offline/wheels ] || FROM=(--no-index --find-links offline/wheels)
+"$VENV/bin/pip" install -q --disable-pip-version-check "${FROM[@]}" -r requirements.lock
 PYTHONPATH=src "$VENV/bin/python" -m refundsafe.db
 
 echo

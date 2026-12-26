@@ -57,6 +57,10 @@ The payments are the same as in the first run, but the processes died at other m
 
 The detector changed in M7: it can now also look at one payment when a customer asks. So all 5 seeds were run again on 27 December 2026. **Passed for all 5 seeds:** 4,513 cases, 4,279 refunds, 2,777 compensations, 720 processes killed, 2,890 of 11,615 bank requests went wrong on purpose, and 0 payments were paid twice, lost or wrong.
 
+## Fourth full run, version 1.0.0
+
+Run for the release on 27 December 2026. **Passed for all 5 seeds.** The numbers, with a calm run to compare, are in the [test report](06-test-report.md).
+
 ## How we know the test works
 
 1. **Independent checker.** It uses none of RefundSafe's or the bank's code, and compares the plan, our database and the bank's database.

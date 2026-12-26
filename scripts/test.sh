@@ -7,4 +7,6 @@ VENV="${REFUNDSAFE_VENV:-$HOME/.venvs/refundsafe}"
 export PYTHONPATH="src:." PYTHONDONTWRITEBYTECODE=1
 "$VENV/bin/ruff" check .
 "$VENV/bin/ruff" format --check .
-"$VENV/bin/python" -m pytest --cov=refundsafe --cov=bank_sim --cov-report=term "$@"
+LIMIT=()
+[ $# -gt 0 ] || LIMIT=(--cov-fail-under=90)   # only when all tests run
+"$VENV/bin/python" -m pytest --cov=refundsafe --cov=bank_sim --cov-report=term "${LIMIT[@]}" "$@"

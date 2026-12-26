@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0 (M8 test and release), 27 December 2026
+
+- Test report with all 12 tests, a storm and a calm run, and the cost per case
+- A test checks that every requirement has a test. Coverage below 90% now fails
+- Install without internet: `scripts/offline_bundle.sh`
+- The failure run also counts recoveries and unnecessary bank requests, and has a `--calm` option
+- README for strangers, and a two-minute demo
+- Full "break it" run for this version: all 5 seeds passed
+
 ## 0.8.0 (M7 message reader), 27 December 2026
 
 - Customers can choose a payment that failed, or describe it in a message

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 2 of 7: Design |
-| Version | 1.9, waiting for approval with M7. 1.8 was approved with M6 on 27 December 2026 (changes are in `CHANGELOG.md`) |
+| Version | 1.9, approved with M7 on 27 December 2026 (changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Based on | `01-requirements.md` version 1.1 |
 | Covers | PC version (F1 to F13) |
