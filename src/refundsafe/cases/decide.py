@@ -19,9 +19,9 @@ NEXT = {
 
 
 def apply_decision(
-    conn: Connection, case_id: int, status: BankStatus, *, actor: str, now: datetime
+    conn: Connection, case_id: int, status: BankStatus, *, actor: str, now: datetime, note: str = ""
 ) -> Decision:
-    """Decide with the rules the case started with, and move it. The caller commits."""
+    """Decide with the rules of the case, and move it. The caller commits."""
     case = conn.execute(
         text(
             "SELECT c.deadline, c.rule_version, p.amount_paise FROM cases c"
@@ -38,10 +38,19 @@ def apply_decision(
         case_id,
         NEXT[decision.action],
         actor=actor,
-        reason=decision.reason,
+        reason=f"{decision.reason}. {note}" if note else decision.reason,
         rule_id=decision.rule_id,
         now=now,
     )
-    if status is BankStatus.FAILED:
+    is_owed = conn.execute(
+        text(
+            "SELECT EXISTS (SELECT FROM ledger_transactions"
+            " WHERE case_id = :id AND event = 'REFUND_DUE')"
+        ),
+        {"id": case_id},
+    ).scalar_one()
+    if status is BankStatus.FAILED and not is_owed:
         post(conn, case_id, Event.REFUND_DUE, case.amount_paise, now=now)
+    if decision.action is Action.REJECT and is_owed:
+        post(conn, case_id, Event.REFUND_CANCELLED, case.amount_paise, now=now)
     return decision

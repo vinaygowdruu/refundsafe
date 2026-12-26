@@ -7,131 +7,16 @@ from datetime import timedelta
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from bank_sim.app import create_app
-from bank_sim.database import make_engine as make_bank_engine
-from bank_sim.database import rebuild_database as rebuild_bank
-from conftest import add_payment, ist
-from refundsafe.cases.decide import apply_decision
-from refundsafe.cases.store import open_case
-from refundsafe.db import rebuild_database
+from conftest import ist
 from refundsafe.money.bank_client import BankClient
-from refundsafe.money.ledger import Account, balances
-from refundsafe.rules.engine import BankStatus
-from refundsafe.rules.store import load_rules
 from refundsafe.worker.worker import CRASH_POINTS, Worker
 
 
 class Crash(BaseException):
     """The process dies. Nothing in the program can catch this."""
-
-
-class World:
-    """RefundSafe, the bank, and a clock that both of them use."""
-
-    def __init__(self, app, owner, bank_engine, http):
-        self.app, self.owner, self.bank_engine, self.http = app, owner, bank_engine, http
-        self.lock = threading.Lock()
-        self.now = ist(2027, 1, 2)
-        self.settings(hang_seconds=0, slow_seconds=0)
-
-    def settings(self, **values):
-        assert self.http.put("/sim/settings", json=values).status_code == 200
-
-    def set_time(self, moment):
-        self.now = moment
-        self.settings(clock=moment.isoformat())
-
-    def fault(self, name, op="PAY", times=1):
-        for _ in range(times):
-            assert self.http.post("/sim/faults", json={"fault": name, "op": op}).status_code == 201
-
-    def failed_payment(self, ref="UPI1", *, paid_at=None, amount=200_000):
-        """A failed payment that both sides know, with its case ready to be reversed."""
-        paid_at = paid_at or ist(2027, 1, 1)
-        body = {"transaction_id": ref, "kind": "TRANSFER", "amount_paise": amount}
-        body |= {"status": "FAILED", "paid_at": paid_at.isoformat()}
-        assert self.http.post("/sim/payments", json=body).status_code == 201
-        with self.owner.begin() as conn:
-            payment_id = add_payment(conn, ref=ref, paid_at=paid_at, amount=amount)
-        with self.app.begin() as conn:
-            rules = load_rules(conn, self.now)
-            case = open_case(conn, payment_id, rules, actor="detector", now=self.now)
-            apply_decision(conn, case.id, BankStatus.FAILED, actor="detector", now=self.now)
-        return case.id
-
-    def worker(self, name="w1", at=lambda point: None):
-        return Worker(self.app, BankClient(self.http), name=name, clock=lambda: self.now, at=at)
-
-    def run(self, worker=None, limit=100):
-        """Work until nothing is left, jumping over the waiting times."""
-        worker = worker or self.worker()
-        for _ in range(limit):
-            if worker.run_once():
-                continue
-            later = worker.next_time()
-            if later is None:
-                return
-            self.set_time(max(later, self.now))
-        raise AssertionError("The worker never finished")
-
-    def row(self, sql, **values):
-        with self.app.connect() as conn:
-            return conn.execute(text(sql), values).one()
-
-    def state(self, case_id):
-        return self.row("SELECT state FROM cases WHERE id = :id", id=case_id).state
-
-    def reason(self, case_id):
-        sql = "SELECT reason FROM audit_events WHERE case_id = :id ORDER BY id DESC LIMIT 1"
-        return self.row(sql, id=case_id).reason
-
-    def paid(self):
-        """What really left the bank: {(payment, kind): [amounts]}."""
-        self.http.get("/movements/finish-slow-payments")
-        found = {}
-        with self.bank_engine.connect() as conn:
-            sql = "SELECT * FROM bank_movements WHERE status = 'COMPLETED' ORDER BY id"
-            for row in conn.execute(text(sql)):
-                found.setdefault((row.transaction_id, row.kind), []).append(row.amount_paise)
-        return found
-
-    def calls(self, op):
-        with self.bank_engine.connect() as conn:
-            sql = text("SELECT count(*) FROM bank_calls WHERE op = :op")
-            return conn.execute(sql, {"op": op}).scalar_one()
-
-    def owed(self, case_id):
-        with self.app.connect() as conn:
-            found = balances(conn, case_id)
-        return found[Account.REFUND_OWED], found[Account.COMPENSATION_OWED]
-
-    def check_closed(self, case_id, ref="UPI1", compensation=0):
-        assert self.state(case_id) == "CLOSED"
-        assert self.owed(case_id) == (0, 0)
-        paid = self.paid()
-        assert paid[(ref, "REVERSAL")] == [200_000]
-        assert paid.get((ref, "CREDIT"), []) == ([compensation] if compensation else [])
-
-
-@pytest.fixture(scope="module")
-def bank_engine(settings):
-    engine = make_bank_engine(settings.bank_test_database_url)
-    yield engine
-    engine.dispose()
-
-
-@pytest.fixture
-def world(app_engine, owner_engine, bank_engine):
-    rebuild_database(owner_engine)
-    rebuild_bank(bank_engine)
-    with TestClient(create_app(bank_engine)) as http:
-        world = World(app_engine, owner_engine, bank_engine, http)
-        world.set_time(world.now)
-        yield world
-    rebuild_database(owner_engine)
 
 
 LATE = ist(2027, 1, 4)  # two days after the deadline: Rs 200 compensation

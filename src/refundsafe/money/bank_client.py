@@ -3,8 +3,11 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
+from urllib.parse import quote
 
 import httpx
+
+from refundsafe.rules.engine import BankStatus
 
 
 class Outcome(StrEnum):
@@ -64,6 +67,22 @@ class BankClient:
         if status == 404:
             return Reply(Outcome.NOT_FOUND)
         return Reply(Outcome.UNCLEAR, reason="No clear reply")
+
+    def payment(
+        self, transaction_id: str, kind: str, amount: int
+    ) -> tuple[BankStatus | None, str | None]:
+        """Ask what became of a payment: (status, None), (None, disagreement) or (None, None)."""
+        status, data = self._ask("GET", f"/payments/{quote(transaction_id, safe='')}")
+        if status == 404:
+            return None, "it does not know this payment"
+        data = _dict(data)
+        if status != 200 or data.get("status") not in list(BankStatus):
+            return None, None
+        expected = {"transaction_id": transaction_id, "kind": kind, "amount_paise": amount}
+        for name, value in expected.items():
+            if data.get(name) != value:
+                return None, f"it has another {name.replace('_', ' ')}"
+        return BankStatus(data["status"]), None
 
     def _ask(self, method: str, path: str, **options) -> tuple[int | None, object]:
         try:

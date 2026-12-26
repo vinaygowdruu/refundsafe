@@ -27,6 +27,7 @@ DESIGN = {
     (S.COMPENSATING, S.CLOSED),
     (S.COMPENSATING, S.MANUAL_REVIEW),
     (S.MANUAL_REVIEW, S.READY),
+    (S.MANUAL_REVIEW, S.AWAITING_APPROVAL),
     (S.MANUAL_REVIEW, S.REVERSING),
     (S.MANUAL_REVIEW, S.COMPENSATING),
     (S.MANUAL_REVIEW, S.REJECTED),
@@ -51,6 +52,8 @@ def test_only_moves_in_the_design_are_allowed(old, new):
     [
         (S.READY, set(), True),
         (S.READY, REVERSAL, False),
+        (S.AWAITING_APPROVAL, set(), True),
+        (S.AWAITING_APPROVAL, REVERSAL, False),
         (S.REVERSING, set(), False),
         (S.REVERSING, REVERSAL, True),
         (S.REVERSING, BOTH, False),

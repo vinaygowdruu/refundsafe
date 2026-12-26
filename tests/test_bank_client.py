@@ -77,6 +77,26 @@ def test_an_answer_about_something_else_is_never_accepted(change):
     assert {r.outcome for r in answer(200, {**DONE, **change})} == {Outcome.CONFLICT}
 
 
+@pytest.mark.parametrize(
+    ("status", "change", "expected"),
+    [
+        (200, {}, ("FAILED", None)),
+        (200, {"status": "PENDING"}, ("PENDING", None)),
+        (200, {"status": "NEW"}, (None, None)),
+        (504, {}, (None, None)),
+        (404, {}, (None, "it does not know this payment")),
+        (200, {"amount_paise": 1}, (None, "it has another amount paise")),
+        (200, {"kind": "MERCHANT"}, (None, "it has another kind")),
+        (200, {"transaction_id": "X"}, (None, "it has another transaction id")),
+    ],
+)
+def test_payment_status(status, change, expected):
+    body = {"transaction_id": "UPI1", "kind": "TRANSFER", "amount_paise": 5, "status": "FAILED"}
+    transport = httpx.MockTransport(lambda _: httpx.Response(status, json=body | change))
+    bank = BankClient(httpx.Client(transport=transport, base_url="http://bank"))
+    assert bank.payment("UPI1", "TRANSFER", 5) == expected
+
+
 def test_not_found_means_different_things():
     sent, checked = answer(404, {"detail": "Unknown"})
     assert sent.outcome is Outcome.CONFLICT  # the bank does not know the payment

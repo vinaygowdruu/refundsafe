@@ -4,8 +4,12 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from bank_sim.app import create_app
+from bank_sim.database import make_engine as make_bank_engine
+from bank_sim.database import rebuild_database as rebuild_bank
 from refundsafe.config import load_settings
 from refundsafe.db import make_engine, rebuild_database
 
@@ -91,3 +95,23 @@ def db(owner):
 @pytest.fixture
 def payment_id(db):
     return db.info["payment_id"]
+
+
+@pytest.fixture(scope="session")
+def bank_engine(settings):
+    engine = make_bank_engine(settings.bank_test_database_url)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def world(app_engine, owner_engine, bank_engine):
+    from world import World  # imported here because world.py uses this file
+
+    rebuild_database(owner_engine)
+    rebuild_bank(bank_engine)
+    with TestClient(create_app(bank_engine)) as http:
+        world = World(app_engine, owner_engine, bank_engine, http)
+        world.set_time(world.now)
+        yield world
+    rebuild_database(owner_engine)

@@ -16,13 +16,6 @@ from bank_sim.database import make_engine, rebuild_database
 from conftest import ist
 
 
-@pytest.fixture(scope="session")
-def bank_engine(settings):
-    engine = make_engine(settings.bank_test_database_url)
-    yield engine
-    engine.dispose()
-
-
 @pytest.fixture
 def bank(bank_engine):
     rebuild_database(bank_engine)

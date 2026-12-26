@@ -26,7 +26,13 @@ MOVES: dict[State, frozenset[State]] = {
     State.REVERSED: frozenset({State.CLOSED, State.COMPENSATING}),
     State.COMPENSATING: frozenset({State.CLOSED, State.MANUAL_REVIEW}),
     State.MANUAL_REVIEW: frozenset(
-        {State.READY, State.REVERSING, State.COMPENSATING, State.REJECTED}
+        {
+            State.READY,
+            State.AWAITING_APPROVAL,
+            State.REVERSING,
+            State.COMPENSATING,
+            State.REJECTED,
+        }
     ),
     State.CLOSED: frozenset(),
     State.REJECTED: frozenset(),
@@ -43,7 +49,7 @@ def check_move(old: State, new: State, sent: Collection[str]) -> None:
         raise MoveRefused(f"A case cannot move from {old} to {new}")
     if old is not State.MANUAL_REVIEW:
         return
-    if new in (State.READY, State.REJECTED) and sent:
+    if new in (State.READY, State.AWAITING_APPROVAL, State.REJECTED) and sent:
         raise MoveRefused(f"Money was already sent, so the case cannot move to {new}")
     if new is State.REVERSING and set(sent) != {"REVERSAL"}:
         raise MoveRefused("Only a case whose last movement is a reversal can check it again")
