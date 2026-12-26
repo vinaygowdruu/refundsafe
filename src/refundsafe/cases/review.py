@@ -59,7 +59,7 @@ def _read(conn: Connection, case_id: int, user_id: int):
         {"id": case_id},
     ).one_or_none()
     if movement and movement.status == "REFUSED":
-        raise ReviewRefused("The bank refused for good (open question D9)")
+        raise ReviewRefused("The bank refused for good. Record how the customer was paid instead")
     return case, movement
 
 

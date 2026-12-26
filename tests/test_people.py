@@ -354,8 +354,8 @@ def test_checking_again_does_not_resend_after_24_hours(world, operator):
     assert world.calls("PAY") == calls
 
 
-def test_final_refusal_has_no_way_out_yet(world, operator):
-    """Open question D9 in the design."""
+def test_looking_again_does_not_help_after_a_final_refusal(world, operator):
+    """The way out is in test_paid_another_way.py."""
     case_id = world.failed_payment()
     world.fault("REFUSE")
     world.run()

@@ -31,6 +31,7 @@ DESIGN = {
     (S.MANUAL_REVIEW, S.REVERSING),
     (S.MANUAL_REVIEW, S.COMPENSATING),
     (S.MANUAL_REVIEW, S.REJECTED),
+    (S.MANUAL_REVIEW, S.PAID_ANOTHER_WAY),
 }
 REVERSAL, BOTH = {"REVERSAL"}, {"REVERSAL", "COMPENSATION"}
 
@@ -59,6 +60,9 @@ def test_only_moves_in_the_design_are_allowed(old, new):
         (S.REVERSING, BOTH, False),
         (S.COMPENSATING, REVERSAL, False),
         (S.COMPENSATING, BOTH, True),
+        (S.PAID_ANOTHER_WAY, set(), False),
+        (S.PAID_ANOTHER_WAY, REVERSAL, True),
+        (S.PAID_ANOTHER_WAY, BOTH, True),
         (S.REJECTED, set(), True),
         (S.REJECTED, REVERSAL, False),
         (S.REJECTED, BOTH, False),

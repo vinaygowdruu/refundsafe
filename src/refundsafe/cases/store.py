@@ -105,6 +105,24 @@ def move_case(
     )
 
 
+def note_case(conn: Connection, case_id: int, *, actor: str, reason: str, now: datetime) -> None:
+    """Add to the history of a case without moving it."""
+    state = conn.execute(
+        text("SELECT state FROM cases WHERE id = :id"), {"id": case_id}
+    ).scalar_one()
+    _audit(
+        conn,
+        case_id=case_id,
+        actor=actor,
+        old=state,
+        new=state,
+        rule_id=None,
+        version=None,
+        reason=reason,
+        now=now,
+    )
+
+
 def _audit(conn, *, case_id, actor, old, new, rule_id, version, reason, now) -> None:
     conn.execute(
         text(
