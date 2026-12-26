@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import Connection, Engine, Row, text
 
 from refundsafe.cases.states import State
-from refundsafe.cases.store import move_case
+from refundsafe.cases.store import move_case, note_case
 from refundsafe.money.bank_client import BankClient, Outcome, Reply
 from refundsafe.money.ledger import Account, Event, balances, post
 from refundsafe.rules.engine import compensation
@@ -211,7 +211,7 @@ class Worker:
                 reason = "The bank does not know the key, and 24 hours have passed"
                 self._ask_person(conn, case, reason)
             case Outcome.IN_PROGRESS | Outcome.UNCLEAR:
-                self._wait(conn, case, movement)
+                self._wait(conn, case, movement, reply)
         return False
 
     def _confirm(self, conn: Connection, case: Row, movement: Movement, reply: Reply) -> bool:
@@ -224,22 +224,31 @@ class Worker:
             bank_completed_at=reply.completed_at,
         )
         now = self._clock()
+        found = "" if movement.is_new else ", found by asking about the same key"
         if movement.kind == REVERSAL:
             post(conn, case.id, Event.REVERSAL_CONFIRMED, movement.amount, now=now)
-            self._move(conn, case, State.REVERSED, f"Bank reference {reply.bank_reference}")
+            self._move(conn, case, State.REVERSED, f"Bank reference {reply.bank_reference}{found}")
             return True
         post(conn, case.id, Event.COMPENSATION_CONFIRMED, movement.amount, now=now)
-        self._close(conn, case, f"Compensation paid, bank reference {reply.bank_reference}")
+        reason = f"Compensation paid, bank reference {reply.bank_reference}{found}"
+        self._close(conn, case, reason)
         return False
 
-    def _wait(self, conn: Connection, case: Row, movement: Movement) -> None:
+    def _wait(self, conn: Connection, case: Row, movement: Movement, reply: Reply) -> None:
         made = self._movement_row(conn, case, movement.kind).checks_made
         made += not movement.is_new
         if made >= len(WAITS):
             self._update_movement(conn, case, movement, checks_made=made)
             self._ask_person(conn, case, f"Still unclear after {made} checks")
             return
-        later = self._clock() + timedelta(seconds=WAITS[made])
+        now = self._clock()
+        later = now + timedelta(seconds=WAITS[made])
+        if reply.outcome is Outcome.IN_PROGRESS:
+            what = "The bank is still working on it"
+        else:
+            what = "No clear reply from the bank"
+        reason = f"{what}. Asking about the same key in {WAITS[made]} seconds"
+        note_case(conn, case.id, actor=self._name, reason=reason, now=now)
         self._update_movement(conn, case, movement, checks_made=made, next_check_at=later)
         self._release(conn, case)
 

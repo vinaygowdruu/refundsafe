@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Cases{% endblock %}
+{% block body %} data-live="yes"{% endblock %}
+{% block main %}
+<h1>Cases</h1>
+<nav class="tabs" aria-label="Filter cases">
+  {% for key, name in [("person", "Needs a person"), ("approval", "Waiting for approval"), ("working", "In progress"), ("finished", "Finished"), ("all", "All")] %}
+  <a href="/cases?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}>{{ name }} <b>{{ counts[key] }}</b></a>
+  {% endfor %}
+</nav>
+{% if cases %}
+<div class="scroll">
+<table class="cases">
+  <thead><tr><th>Deadline</th><th>Reference</th><th>Payment</th><th class="num">Amount</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for c in cases %}
+  <tr>
+    <td>{{ words.day(c.deadline) }}</td>
+    <td><a href="/cases/{{ c.id }}">{{ c.reference }}</a></td>
+    <td>{{ c.transaction_id }}<small>{{ words.KINDS[c.kind] }}</small></td>
+    <td class="num">{{ words.rupees(c.amount_paise) }}</td>
+    <td><span class="state {{ words.TONE.get(c.state, 'work') }}">{{ words.STAFF[c.state] }}</span></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pages > 1 %}
+<p class="pager">
+  {% if page > 1 %}<a href="/cases?show={{ show }}&amp;page={{ page - 1 }}">Previous</a>{% endif %}
+  Page {{ page }} of {{ pages }}
+  {% if page < pages %}<a href="/cases?show={{ show }}&amp;page={{ page + 1 }}">Next</a>{% endif %}
+</p>
+{% endif %}
+{% else %}
+<p class="empty">No cases here.</p>
+{% endif %}
+{% endblock %}

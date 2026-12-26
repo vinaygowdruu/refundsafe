@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from refundsafe.config import load_settings
 from refundsafe.db import make_engine
+from refundsafe.masking import setup_logging
 from refundsafe.money.bank_client import BankClient
 from refundsafe.worker.worker import Worker
 
@@ -19,8 +20,7 @@ log = logging.getLogger("refundsafe.worker")
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    setup_logging()
     settings = load_settings()
     # A new name each time, so a restarted worker never thinks an old lease is its own.
     name = f"worker:{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:6]}"

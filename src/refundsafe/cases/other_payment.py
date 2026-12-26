@@ -17,6 +17,7 @@ from refundsafe.cases.people import (
 )
 from refundsafe.cases.states import State
 from refundsafe.cases.store import move_case, note_case
+from refundsafe.masking import mask_phones
 from refundsafe.money.amount import check_paise
 from refundsafe.money.bank_client import BankClient, Outcome
 from refundsafe.money.ledger import Account, Event, balances, post
@@ -42,7 +43,7 @@ def propose_other_payment(
     """Operations records how the customer was paid. The caller commits."""
     check_paise(amount)
     reason = check_reason(reason)
-    reference = reference.strip().upper()
+    reference = mask_phones(reference.replace("\x00", "").strip().upper())
     if not reference:
         raise PaymentRefused("A payment reference is needed")
     case = _lock(conn, case_id)

@@ -84,6 +84,21 @@ def test_t1_bank_pays_but_the_reply_is_lost(world):
     world.check_closed(case_id)
 
 
+def test_the_history_tells_what_happened_after_a_lost_reply(world):
+    case_id = world.failed_payment()
+    world.fault("TIMEOUT_AFTER")
+    world.fault("NO_REPLY", op="STATUS")
+    world.run()
+    with world.app.connect() as conn:
+        sql = "SELECT reason FROM audit_events WHERE case_id = :id ORDER BY id"
+        reasons = list(conn.execute(text(sql), {"id": case_id}).scalars())
+    assert reasons[3:5] == [
+        "No clear reply from the bank. Asking about the same key in 2 seconds",
+        "No clear reply from the bank. Asking about the same key in 4 seconds",
+    ]
+    assert reasons[5].endswith("found by asking about the same key")
+
+
 @pytest.mark.parametrize("fault", ["TIMEOUT_BEFORE", "TRAVELLING", "SLOW"])
 def test_other_unclear_replies(world, fault):
     case_id = world.failed_payment()

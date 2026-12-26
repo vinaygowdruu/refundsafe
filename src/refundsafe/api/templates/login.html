@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Log in to RefundSafe{% endblock %}
+{% block main %}
+<h1>Who are you?</h1>
+<p class="lead">This is a demo login, so there are no passwords. Each person can see and do different things.</p>
+<form method="post" action="/login" class="people">
+  <input type="hidden" name="token" value="{{ token }}">
+  {% for u in users %}
+  <button name="user_id" value="{{ u.id }}"><b>{{ u.username }}</b><span>{{ u.role|lower }}</span></button>
+  {% else %}
+  <p>There are no users yet. Start the demo with <code>scripts/start.sh</code>.</p>
+  {% endfor %}
+</form>
+{% endblock %}

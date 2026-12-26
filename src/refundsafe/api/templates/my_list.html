@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Your refunds{% endblock %}
+{% block body %} data-live="yes"{% endblock %}
+{% block main %}
+<h1>Your refunds</h1>
+<p class="lead">We look for failed payments ourselves. You don't have to ask.</p>
+{% for c in cases %}
+<a class="card" href="/my/cases/{{ c.reference }}">
+  <b>{{ words.rupees(c.amount_paise) }}</b>
+  <span>{{ c.status }}</span>
+  <small>Paid on {{ words.day(c.paid_at) }}, reference {{ c.reference }}</small>
+</a>
+{% else %}
+<p class="empty">You have no failed payments.</p>
+{% endfor %}
+{% endblock %}

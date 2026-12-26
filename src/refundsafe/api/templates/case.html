@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Case {{ reference }}{% endblock %}
+{% block body %}{% if state not in ("CLOSED", "REJECTED", "PAID_ANOTHER_WAY") %} data-live="yes"{% endif %}{% endblock %}
+{% macro decide(yes, no) %}
+  <label>Reason<input name="reason" required maxlength="500" autocomplete="off"></label>
+  <div class="buttons">
+    <button name="decision" value="approve">{{ yes }}</button>
+    <button name="decision" value="decline" class="no">{{ no }}</button>
+  </div>
+{% endmacro %}
+{% block main %}
+<p class="crumb"><a href="/cases">All cases</a></p>
+<div class="top">
+  <h1>{{ words.rupees(amount_paise) }}</h1>
+  <span class="state big {{ words.TONE.get(state, 'work') }}">{{ words.STAFF[state] }}</span>
+</div>
+<dl class="facts">
+  <div><dt>Reference</dt><dd>{{ reference }}</dd></div>
+  <div><dt>Payment</dt><dd>{{ transaction_id }}</dd></div>
+  <div><dt>Type</dt><dd>{{ words.KINDS[kind] }}</dd></div>
+  <div><dt>Customer</dt><dd>{{ customer }}</dd></div>
+  <div><dt>Paid on</dt><dd>{{ words.day(paid_at) }}</dd></div>
+  <div><dt>Return by</dt><dd>{{ words.day(deadline) }}</dd></div>
+</dl>
+
+{% if notice %}
+<section class="next">
+  <h2>What happens next</h2>
+  <p>{{ notice }}</p>
+  {% for p in other_payments if p.status == "PROPOSED" %}
+  <p><b>{{ words.rupees(p.refund_paise + p.compensation_paise) }}</b> paid on {{ words.moment(p.paid_at) }}, reference <b>{{ p.reference }}</b>{% if p.compensation_paise %}, including {{ words.rupees(p.compensation_paise) }} compensation{% endif %}.</p>
+  {% endfor %}
+  {% if action %}
+  <form method="post" action="/cases/{{ id }}/{{ action }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    {% if action == "approval" %}
+      {{ decide("Approve refund", "Decline") }}
+    {% elif action == "other-payment/decision" %}
+      {{ decide("Yes, it was paid", "Decline") }}
+    {% elif action == "review" %}
+      <label>Reason<input name="reason" required maxlength="500" autocomplete="off"></label>
+      <div class="buttons"><button>Look again</button></div>
+    {% else %}
+      <div class="row">
+        <label>Amount in rupees<input name="rupees" required inputmode="decimal" autocomplete="off"></label>
+        <label>Payment reference<input name="reference" required maxlength="60" autocomplete="off"></label>
+        <label>Paid at (Indian time)<input name="paid_at" type="datetime-local" required></label>
+      </div>
+      <label>Reason<input name="reason" required maxlength="500" autocomplete="off"></label>
+      <div class="buttons"><button>Record payment</button></div>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="columns">
+<section>
+  <h2>Steps</h2>
+  <ol class="steps">
+    {% for s in steps %}
+    <li class="{{ words.TONE.get(s.to_state, 'work') }}">
+      <b>{% if s.from_state == s.to_state %}Note{% else %}{{ words.STAFF[s.to_state] }}{% endif %}</b>
+      <span>{{ s.reason }}</span>
+      <small>{{ words.moment(s.happened_at) }}, {{ s.who }}{% if s.rule_id %}, rule {{ s.rule_id }} version {{ s.rule_version }}{% endif %}</small>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+<section>
+  <h2>Money sent through the bank</h2>
+  {% for m in movements %}
+  <div class="movement {{ {'CONFIRMED': 'done', 'REFUSED': 'bad'}.get(m.status, 'work') }}">
+    <p><b>{{ words.MOVEMENTS[m.kind] }}</b><b>{{ words.rupees(m.amount_paise) }}</b></p>
+    <p>{{ words.MOVEMENT_STATES[m.status] }}{% if m.checks_made %}, after {{ m.checks_made }} check{{ "" if m.checks_made == 1 else "s" }}{% endif %}</p>
+    <p class="mono">Key {{ m.key }}</p>
+    {% if m.bank_reference %}<p class="mono">{{ m.bank_reference }}, {{ words.moment(m.bank_completed_at) }}</p>{% endif %}
+  </div>
+  {% else %}
+  <p class="empty">Nothing sent yet.</p>
+  {% endfor %}
+  <h2>Ledger</h2>
+  {% if ledger %}
+  <div class="scroll">
+  <table class="ledger">
+    <thead><tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+    <tbody>
+    {% for e in ledger %}
+    <tr{% if e.debit_paise %} class="first"{% endif %}>
+      <td>{{ e.account|replace("_", " ")|capitalize }}</td>
+      <td class="num">{{ words.rupees(e.debit_paise) if e.debit_paise }}</td>
+      <td class="num">{{ words.rupees(e.credit_paise) if e.credit_paise }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td>Total</td><td class="num">{{ words.rupees(ledger|sum("debit_paise")) }}</td><td class="num">{{ words.rupees(ledger|sum("credit_paise")) }}</td></tr></tfoot>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">Nothing recorded yet.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

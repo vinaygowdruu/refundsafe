@@ -2,6 +2,8 @@
 
 from sqlalchemy import Connection, text
 
+from refundsafe.masking import mask_phones
+
 
 class NotAllowed(PermissionError):
     """This person may not do this."""
@@ -30,9 +32,11 @@ def check_person(conn: Connection, user_id: int, case_id: int, *, role: str, who
 
 
 def check_reason(reason: str) -> str:
-    if not reason.strip():
+    """Clean up a note before it is saved for ever. Phone numbers are masked."""
+    reason = mask_phones(reason.replace("\x00", "").strip())
+    if not reason:
         raise NotAllowed("A reason is needed")
-    return reason.strip()
+    return reason
 
 
 def has_worked_on(conn: Connection, user_id: int, case_id: int) -> bool:

@@ -10,14 +10,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from refundsafe.config import load_settings
 from refundsafe.db import make_engine
 from refundsafe.detector.detector import Detector
+from refundsafe.masking import setup_logging
 from refundsafe.money.bank_client import BankClient
 
 log = logging.getLogger("refundsafe.detector")
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    setup_logging()
     settings = load_settings()
     with httpx.Client(base_url=settings.bank_url, timeout=5) as http:
         engine = make_engine(settings.app_database_url)

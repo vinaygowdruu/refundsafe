@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Your refund {{ reference }}{% endblock %}
+{% block body %} data-live="yes"{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/my">Your refunds</a></p>
+<h1>{{ status }}</h1>
+<dl class="facts">
+  <div><dt>Amount</dt><dd>{{ words.rupees(amount_paise) }}</dd></div>
+  <div><dt>Payment</dt><dd>{{ transaction_id }}</dd></div>
+  <div><dt>Paid on</dt><dd>{{ words.day(paid_at) }}</dd></div>
+  <div><dt>Return by</dt><dd>{{ words.day(deadline) }}</dd></div>
+  <div><dt>Your reference</dt><dd>{{ reference }}</dd></div>
+</dl>
+{% for p in paid %}
+<div class="movement done">
+  <p><b>{{ p.what }}</b><b>{{ words.rupees(p.amount_paise) }}</b></p>
+  <p>{{ words.day(p.at) }}, reference {{ p.bank_reference }}</p>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,6 +1,6 @@
 [project]
 name = "refundsafe"
-version = "0.6.0"
+version = "0.7.0"
 description = "Returns failed UPI payments exactly once, and pays compensation when late"
 requires-python = ">=3.12"
 # Packages are listed in requirements.in and fixed in requirements.lock.
@@ -26,4 +26,5 @@ select = ["E", "F", "I", "B", "UP", "S"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S603", "S608"]
+"src/refundsafe/api/pages.py" = ["S608"] # only fixed text from GROUPS is joined
 "scripts/demo_m1.py" = ["BLE001"]

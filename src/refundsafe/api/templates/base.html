@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}RefundSafe{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/live.js" defer></script>
+</head>
+<body{% block body %}{% endblock %}>
+<header>
+  <a class="brand" href="/">Refund<b>Safe</b></a>
+  <span class="demo">Demo with made-up data</span>
+  {% if user %}
+  <form class="who" method="post" action="/logout">
+    <input type="hidden" name="token" value="{{ token }}">
+    <span>{{ user.username }}, {{ user.role|lower }}</span>
+    <button class="quiet">Log out</button>
+  </form>
+  {% endif %}
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>
