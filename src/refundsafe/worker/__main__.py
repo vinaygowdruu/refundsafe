@@ -24,7 +24,7 @@ def main() -> None:
     settings = load_settings()
     # A new name each time, so a restarted worker never thinks an old lease is its own.
     name = f"worker:{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:6]}"
-    with httpx.Client(base_url=settings.bank_url, timeout=5) as http:
+    with httpx.Client(base_url=settings.bank_url, timeout=5, trust_env=False) as http:
         worker = Worker(
             make_engine(settings.app_database_url),
             BankClient(http),

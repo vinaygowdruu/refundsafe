@@ -8,6 +8,7 @@
 - Messages go to a person when the model is off, too slow or wrong twice. New page for operations: Messages
 - Design 1.9: a date never finds a payment by itself, because the real model invented one
 - Tests added after a sabotage check found three gaps: part of an ID, brackets in a message, and customers answering messages
+- Local connections ignore proxy settings, so customer messages cannot leave this computer through a proxy
 - The detector changed, so the full "break it" run was repeated: all 5 seeds passed
 
 ## 0.7.0 (M6 API and screens), 27 December 2026

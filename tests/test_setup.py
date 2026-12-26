@@ -5,7 +5,7 @@ import sys
 import psycopg
 import pytest
 
-from refundsafe.config import MissingSetting, Settings, load_settings
+from refundsafe.config import PROJECT, MissingSetting, Settings, load_settings
 
 
 @pytest.fixture(scope="module")
@@ -41,3 +41,10 @@ def test_missing_setting_gives_a_clear_message(tmp_path, monkeypatch):
 def test_settings_do_not_show_passwords(settings):
     password = psycopg.conninfo.conninfo_to_dict(settings.database_url)["password"]
     assert password not in repr(settings)
+
+
+def test_local_connections_ignore_proxy_settings():
+    """Otherwise a proxy set on this computer would see customer messages."""
+    for program in ("api", "detector", "worker"):
+        code = (PROJECT / "src/refundsafe" / program / "__main__.py").read_text(encoding="utf-8")
+        assert code.count("httpx.Client(") == code.count("trust_env=False") > 0

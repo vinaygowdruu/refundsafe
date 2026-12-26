@@ -19,7 +19,7 @@ log = logging.getLogger("refundsafe.detector")
 def main() -> None:
     setup_logging()
     settings = load_settings()
-    with httpx.Client(base_url=settings.bank_url, timeout=5) as http:
+    with httpx.Client(base_url=settings.bank_url, timeout=5, trust_env=False) as http:
         engine = make_engine(settings.app_database_url)
         clock = lambda: datetime.now(UTC)  # noqa: E731
         detector = Detector(engine, BankClient(http), clock=clock, sleep=time.sleep)

@@ -16,8 +16,8 @@ if __name__ == "__main__":
     setup_logging()
     settings = load_settings()
     with (
-        httpx.Client(base_url=settings.bank_url, timeout=5) as http,
-        httpx.Client(base_url=settings.reader_url) as model,
+        httpx.Client(base_url=settings.bank_url, timeout=5, trust_env=False) as http,
+        httpx.Client(base_url=settings.reader_url, trust_env=False) as model,
     ):
         engine = make_engine(settings.app_database_url)
         app = create_web(
