@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (M2 simulated bank), 26 December 2026
+
+- Simulated bank with its own database and web API on port 8161: `python -m bank_sim`
+- One payment per key, and one reversal per payment
+- Failures: planned, or random and repeatable with a seed
+- Demo: `scripts/demo.sh` shows M2, and `scripts/demo.sh 1` shows M1
+- Design 1.3: list of bank failures. "Travelling" and "forget a key" are new
+
 ## 0.2.0 (M1 rules and database), 26 December 2026
 
 - Deadlines, compensation and decisions, as pure functions

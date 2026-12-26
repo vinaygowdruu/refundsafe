@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 2 of 7: Design |
-| Version | 1.2, waiting for approval with M1 (1.1 was approved on 26 December 2026; changes are in `CHANGELOG.md`) |
+| Version | 1.3, waiting for approval with M2 (1.2 was approved with M1 on 26 December 2026; changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Based on | `01-requirements.md` version 1.1 |
 | Covers | PC version (F1 to F13) |
@@ -195,7 +195,19 @@ The model has no tools, no database access and no access to the worker.
 
 **Self-approval is refused** if the approver is the customer on the case, or took any earlier action on it.
 
-**Simulated bank:** `POST /reversals`, `POST /credits`, `GET /movements/{key}`, `GET /payments/{id}`
+**Simulated bank:** `POST /reversals`, `POST /credits`, `GET /movements/{key}`, `GET /payments/{id}`. Paths under `/sim` control the simulation, and RefundSafe never uses them.
+
+| What the bank can do wrong | What we see |
+|---|---|
+| Timeout before paying | No reply, and no money moved |
+| Timeout after paying | No reply, but the money moved |
+| Travelling | No reply and "not found", but the payment happens later |
+| Slow | "In progress", completed later |
+| Refuse | Refused for good |
+| No reply to a status check | Nothing |
+| Forget a key | "Not found" for a payment that was made |
+
+Failures can be planned one by one, or random with a seed. With a seed, each failure depends only on the request, so the same seed repeats the same failures even if requests arrive in another order.
 
 ## 9. Failure plan
 
