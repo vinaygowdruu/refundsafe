@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 2 of 7: Design |
-| Version | 1.7, waiting for approval with M5. 1.6 was approved with M4 on 26 December 2026 (1.4 was approved with M3 on 26 December 2026; changes are in `CHANGELOG.md`) |
+| Version | 1.8, waiting for approval with M6. 1.7 was approved with M5 on 26 December 2026 (changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Based on | `01-requirements.md` version 1.1 |
 | Covers | PC version (F1 to F13) |
@@ -199,13 +199,27 @@ The model has no tools, no database access and no access to the worker.
 
 | Method and path | Who | Purpose |
 |---|---|---|
-| `POST /complaints` | Customer | Send a message |
-| `GET /my/cases/{reference}` | Customer | Track own case |
-| `GET /cases` | Operations | List, nearest deadline first |
-| `GET /cases/{id}` | Operations, auditor | Steps, movements and ledger |
+| `GET /my`, `GET /my/cases/{reference}` | Customer | Track own refunds, in plain words |
+| `GET /cases` | Operations, approver, auditor | List, nearest deadline first |
+| `GET /cases/{id}` | Operations, approver, auditor | Steps, movements and ledger |
 | `POST /cases/{id}/approval` | Approver | Approve or decline, with a reason |
-| `POST /cases/{id}/review` | Operations | Resolve a manual review |
+| `POST /cases/{id}/review` | Operations | Ask for another look |
+| `POST /cases/{id}/other-payment` | Operations | Record a payment made another way (D9) |
+| `POST /cases/{id}/other-payment/decision` | Approver | Agree or decline |
+| `GET /login`, `POST /login`, `POST /logout` | Anyone | Demo login, without passwords |
 | `GET /health` | Anyone | Is it running? |
+| `POST /complaints` | Customer | Send a message (M7) |
+
+The same address gives a page to a browser and JSON to a program that asks for it.
+
+**Details settled in M6:**
+- Approvers can also read cases, because nobody should approve what they cannot see.
+- A page shows a form only to those who can use it. The rules are checked again when the form is sent.
+- Another customer's case and a case that does not exist give the same answer.
+- Forms carry a secret token, so another website cannot send them. Text that people type can never run as code.
+- Staff see only the first letter of a name and the last four digits of a phone. Phone numbers in notes are masked **before** they are saved, because the history cannot be changed later.
+- The history now says when a reply was lost and that the bank was asked again.
+- The web app listens only on this computer.
 
 **Self-approval is refused** if the approver is the customer on the case, or took any earlier action on it.
 
@@ -323,7 +337,6 @@ refundsafe/
 | D6 | Can one payment ever have a second case? | No. One case per payment, for life |
 | D7 | When an approval is declined, what happens? | A person reviews it, because the money may still be owed |
 | D8 | If a payment is still pending on its deadline date? | Send it to a person; never reverse a payment that may still succeed |
-
 | D9 | The bank refuses for good, for example because the account is closed. How does the case end? | `PAID_ANOTHER_WAY`. It needs the bank's refusal, a second person's approval and a payment reference |
 
 ### How D9 works

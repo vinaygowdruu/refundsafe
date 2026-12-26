@@ -37,6 +37,22 @@ Run it again with `scripts/break_it.sh`. It takes about 6 minutes.
 
 "Sent to a person" is by design: the bank refused for good, or stayed unclear after 5 checks. After the storm, the run plays the part of these people, and every case is finished.
 
+## Second full run, version 0.7.0
+
+The worker changed in M6: it now writes each lost reply into the history. So all 5 seeds were run again on 27 December 2026. **Passed for all 5 seeds.**
+
+| | Total |
+|---|---|
+| Cases | 4,521 |
+| Closed without a person | 3,980 (88%) |
+| Sent to a person | 541 (12%) |
+| Refunds and compensations paid by the bank | 4,274 and 2,778 |
+| Processes killed | 680 |
+| Bank requests that went wrong on purpose | 2,862 of 11,586 (25%) |
+| Paid twice, lost, wrong amount, or ledger different from the bank | 0 |
+
+The payments are the same as in the first run, but the processes died at other moments, so the numbers differ a little.
+
 ## How we know the test works
 
 1. **Independent checker.** It uses none of RefundSafe's or the bank's code, and compares the plan, our database and the bank's database.

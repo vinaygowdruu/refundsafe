@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 (M6 API and screens), 27 December 2026
+
+- Web app on port 8160: case list, case page, approvals, manual review, "paid another way", and a customer's own page
+- `scripts/start.sh` starts the bank, detector, worker and web app with sample payments
+- Demo login with four roles, form tokens, safety headers, and masked names and phone numbers
+- Logs of every RefundSafe program are masked
+- The history now records lost replies. The worker changed, so the full "break it" run was repeated: all 5 seeds passed
+- Design 1.8
+- Test added after a sabotage check found a gap: a changed role must close pages at once
+
 ## 0.6.0 (M5 "break it" run), 26 December 2026
 
 - `scripts/break_it.sh`: 1,000 payments for each of 5 seeds, while real processes are killed, database connections are cut and the bank fails. Results: `docs/05-break-it-results.md`
