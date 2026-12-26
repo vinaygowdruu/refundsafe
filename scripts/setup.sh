@@ -66,7 +66,8 @@ if ! grep -q '^APP_DATABASE_URL=' .env; then   # added in M1
 fi
 make_db refundsafe refundsafe
 make_db refundsafe_test refundsafe
-as_postgres psql -q -c 'GRANT CONNECT ON DATABASE refundsafe, refundsafe_test TO refundsafe_app' \
+as_postgres psql -q -c 'SET client_min_messages = warning' \
+  -c 'GRANT CONNECT ON DATABASE refundsafe, refundsafe_test TO refundsafe_app' \
   -c 'GRANT refundsafe_app TO refundsafe'   # lets tests act as the application
 make_db bank_sim bank_sim
 make_db bank_sim_test bank_sim
