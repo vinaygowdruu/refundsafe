@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 2 of 7: Design |
-| Version | 1.3, waiting for approval with M2 (1.2 was approved with M1 on 26 December 2026; changes are in `CHANGELOG.md`) |
+| Version | 1.4, waiting for approval with M3 (1.3 was approved with M2 on 26 December 2026; changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Based on | `01-requirements.md` version 1.1 |
 | Covers | PC version (F1 to F13) |
@@ -95,6 +95,13 @@ Reversals and compensation use the same path.
 | Refused | Manual review |
 
 "Not found" could mean the first request is still travelling. Sending again is safe only because the key is the same.
+
+**Details settled in M3:**
+- The time of the next check is saved in the database (`next_check_at`), so waiting survives a restart and does not block other cases.
+- "Not found", sent again, and still no reply counts as one unclear check. Otherwise a silent bank could keep a case going for ever.
+- If the bank's answer is about another key, amount or payment, a person looks at it. It is never accepted.
+- A reply we cannot read is "unclear", never a "no".
+- A worker saves a result only while it still holds the lease. If it was too slow, the next worker asks the bank.
 
 **24-hour limit:** a bank may forget old keys. A second reversal of one payment would still be refused, but compensation has no such second check. So 24 hours after the first send, the worker and the review screen refuse to resend.
 

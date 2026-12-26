@@ -4,7 +4,7 @@ Finds failed UPI payments, returns each one exactly once, and pays compensation 
 
 Everything is simulated: no real banks, money or customers.
 
-**Status:** M2 is built: the rules, database, ledger, case states and a simulated bank. RefundSafe does not talk to the bank yet.
+**Status:** M3 is built: failed payments are returned once, and late ones get compensation, even when replies are lost or the worker crashes. Finding failed payments automatically comes next.
 
 ## Run it
 
@@ -13,7 +13,7 @@ You need Ubuntu 24.04, on its own or in WSL. Docker is not needed.
 ```bash
 ./scripts/setup.sh   # Python packages and PostgreSQL databases
 ./scripts/test.sh    # code checks and tests
-./scripts/demo.sh    # shows the newest part; add 1 to see M1
+./scripts/demo.sh    # shows the newest part; add 1 or 2 to see M1 or M2
 ```
 
 On Windows with WSL Ubuntu, double-click `1 - Setup and test.bat`, then `2 - Demo.bat`.

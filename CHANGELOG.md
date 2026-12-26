@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 (M3 safe money movement), 26 December 2026
+
+- Bank client that never mistakes "no reply" for "no"
+- Worker: `python -m refundsafe.worker`. Reversals and compensation use the same path
+- Status checks with growing waits, no resending after 24 hours, leases, and recovery after a crash at any of 7 points
+- Demo: `scripts/demo.sh` shows M3
+- Design 1.4: details settled while building, and the new column `next_check_at`
+- Test added after a sabotage check found a gap: a worker must respect the waiting time
+
 ## 0.3.0 (M2 simulated bank), 26 December 2026
 
 - Simulated bank with its own database and web API on port 8161: `python -m bank_sim`
