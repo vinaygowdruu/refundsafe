@@ -172,6 +172,65 @@ def read_my_case(conn: Connection, customer_id: int, reference: str) -> dict | N
     return found
 
 
+def read_my_payments(conn: Connection, customer_id: int, *, with_cases: bool) -> list[dict]:
+    """The customer's own recent payments, with or without those that have a case."""
+    rows = conn.execute(
+        text(
+            "SELECT id, transaction_id, kind, amount_paise, paid_at FROM payments p"
+            " WHERE customer_id = :id"
+            " AND (:with_cases OR NOT EXISTS (SELECT FROM cases c WHERE c.payment_id = p.id))"
+            " ORDER BY paid_at DESC, id DESC LIMIT 20"
+        ),
+        {"id": customer_id, "with_cases": with_cases},
+    )
+    return [dict(row._mapping) for row in rows]
+
+
+def read_my_message(conn: Connection, customer_id: int, complaint_id: int) -> dict | None:
+    row = conn.execute(
+        text(
+            "SELECT m.message, m.result, m.received_at, p.bank_status, p.transaction_id,"
+            " p.amount_paise, c.state, c.reference FROM complaints m"
+            " LEFT JOIN payments p ON p.id = m.payment_id"
+            " LEFT JOIN cases c ON c.payment_id = p.id"
+            " WHERE m.id = :id AND m.customer_id = :customer_id"
+        ),
+        {"id": complaint_id, "customer_id": customer_id},
+    ).one_or_none()
+    if row is None:
+        return None
+    found = dict(row._mapping)
+    state, bank_status, result = found.pop("state"), found.pop("bank_status"), found["result"]
+    if result == "FOUND":
+        if state:
+            found["answer"] = words.CUSTOMER[state]
+        else:
+            found["answer"] = words.NO_CASE.get(bank_status, words.NO_CASE["PENDING"])
+    else:
+        found["answer"] = words.ANSWERS[result]
+    may_choose = result in ("NOT_FOUND", "CHOOSE")
+    found["payments"] = read_my_payments(conn, customer_id, with_cases=True) if may_choose else []
+    return found
+
+
+def read_messages(conn: Connection) -> list[dict]:
+    """Messages that wait for a person, oldest first."""
+    rows = conn.execute(
+        text(
+            "SELECT m.id, m.message, m.received_at, m.customer_id, cu.name, cu.phone_masked"
+            " FROM complaints m JOIN customers cu ON cu.id = m.customer_id"
+            " WHERE m.result = 'NEEDS_PERSON' ORDER BY m.received_at, m.id LIMIT 50"
+        )
+    ).all()
+    found = []
+    for row in rows:
+        message = dict(row._mapping)
+        message["customer"] = f"{mask_name(message.pop('name'))}, {message.pop('phone_masked')}"
+        message["payments"] = read_my_payments(conn, message.pop("customer_id"), with_cases=True)
+        found.append(message)
+    return found
+
+
 def _for_customer(row: Row) -> dict:
     found = dict(row._mapping)
     state = found.pop("state")

@@ -91,6 +91,7 @@ def test_everything_else_needs_a_login(web, path):
         ("/cases/{id}", {"OPERATIONS", "APPROVER", "AUDITOR"}),
         ("/my", {"CUSTOMER"}),
         ("/my/cases/{ref}", {"CUSTOMER"}),
+        ("/messages", {"OPERATIONS"}),
     ],
 )
 def test_who_may_open_each_page(world, people, path, allowed):
@@ -139,6 +140,11 @@ def test_every_page_and_action_is_covered_above(web):
         ("GET", "/cases/{case_id}"),
         ("GET", "/my"),
         ("GET", "/my/cases/{reference}"),
+        ("POST", "/complaints"),
+        ("POST", "/my/payments/{payment_id}/report"),
+        ("GET", "/my/messages/{complaint_id}"),
+        ("GET", "/messages"),
+        ("POST", "/messages/{complaint_id}/answer"),
         *(("POST", "/cases/{case_id}/" + action) for action in ACTIONS),
     }
 

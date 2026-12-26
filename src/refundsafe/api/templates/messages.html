@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Messages{% endblock %}
+{% block body %} data-live="yes"{% endblock %}
+{% block main %}
+<h1>Messages for a person</h1>
+<p class="lead">The message reader could not handle these. Choose the payment, and the bank and the rules decide the rest.</p>
+{% for m in messages %}
+<section class="next">
+  <p><b>{{ m.customer }}</b><small>{{ words.moment(m.received_at) }}</small></p>
+  <blockquote>{{ m.message }}</blockquote>
+  <form method="post" action="/messages/{{ m.id }}/answer">
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="row">
+      <label>Payment<select name="payment_id">
+        <option value="">Not about a payment on this list</option>
+        {% for p in m.payments %}<option value="{{ p.id }}">{{ words.rupees(p.amount_paise) }}, {{ words.day(p.paid_at) }}, {{ p.transaction_id }}</option>{% endfor %}
+      </select></label>
+      <label>Reason<input name="reason" required maxlength="500" autocomplete="off"></label>
+    </div>
+    <div class="buttons"><button>Answer</button></div>
+  </form>
+</section>
+{% else %}
+<p class="empty">No messages are waiting.</p>
+{% endfor %}
+{% endblock %}

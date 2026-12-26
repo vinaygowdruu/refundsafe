@@ -1,0 +1,11 @@
+<ul class="choices">
+{% for p in payments %}
+<li>
+  <span><b>{{ words.rupees(p.amount_paise) }}</b> on {{ words.day(p.paid_at) }}<small>{{ words.KINDS[p.kind] }}, {{ p.transaction_id }}</small></span>
+  <form method="post" action="/my/payments/{{ p.id }}/report">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button class="no-fill">This one</button>
+  </form>
+</li>
+{% endfor %}
+</ul>

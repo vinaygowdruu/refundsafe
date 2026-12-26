@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Your message{% endblock %}
+{% block body %}{% if result in ("FOUND", "NEEDS_PERSON") %} data-live="yes"{% endif %}{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/my">Your refunds</a></p>
+<h1>{{ answer }}</h1>
+{% if reference %}
+<p class="lead">{{ words.rupees(amount_paise) }}, payment {{ transaction_id }}. <a href="/my/cases/{{ reference }}">Follow it here: {{ reference }}</a></p>
+{% elif transaction_id %}
+<p class="lead">{{ words.rupees(amount_paise) }}, payment {{ transaction_id }}</p>
+{% endif %}
+{% if result in ("NOT_FOUND", "CHOOSE") %}
+  {% if payments %}
+  <h2>Choose the payment</h2>
+  {% include "payments.html" %}
+  {% else %}
+  <p class="lead">There are no payments in your account.</p>
+  {% endif %}
+{% endif %}
+<h2>Your message</h2>
+<blockquote>{{ message }}</blockquote>
+{% endblock %}

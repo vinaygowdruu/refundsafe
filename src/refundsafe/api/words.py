@@ -37,6 +37,17 @@ CUSTOMER = {
     "REJECTED": "This payment went through, so nothing is owed",
     "PAID_ANOTHER_WAY": "We paid you another way",
 }
+NO_CASE = {  # a payment that was looked at, but needs no case now
+    "SUCCEEDED": "This payment went through, so nothing is owed",
+    "PENDING": "This payment is still being processed. If it fails, we return it by ourselves",
+    "FAILED": _CHECKING,
+}
+ANSWERS = {
+    "NEEDS_PERSON": "Thank you. A person will read your message",
+    "NOT_FOUND": "We couldn't find this payment in your account",
+    "CHOOSE": "Which payment do you mean?",
+    "ANSWERED": "We read your message and could not find a failed payment",
+}
 KINDS = {"TRANSFER": "Transfer to a person", "MERCHANT": "Payment to a shop"}
 MOVEMENTS = {"REVERSAL": "Refund", "COMPENSATION": "Compensation"}
 MOVEMENT_STATES = {

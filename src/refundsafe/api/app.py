@@ -5,6 +5,7 @@ import hmac
 import logging
 import re
 import secrets
+import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path as FilePath
@@ -29,7 +30,10 @@ from refundsafe.cases.other_payment import (
 )
 from refundsafe.cases.people import NotAllowed
 from refundsafe.cases.review import ReviewRefused, review_case
+from refundsafe.complaints.handle import AlreadyAnswered, Desk, NotTheirs, TooMany
+from refundsafe.money.amount import rupees_to_paise
 from refundsafe.money.bank_client import BankClient
+from refundsafe.reader.client import NoReader, Reader
 from refundsafe.rules.engine import INDIA
 
 HERE = FilePath(__file__).parent
@@ -56,12 +60,10 @@ class LoginNeeded(Exception):
 
 
 def to_paise(rupees: str) -> int:
-    """'1,400' or '1400.50' to paise, exactly. Never goes through a decimal number."""
-    found = re.fullmatch(r"([0-9]{1,12})(?:\.([0-9]{1,2}))?", rupees.replace(",", "").strip())
-    paise = int(found[1]) * 100 + int((found[2] or "0").ljust(2, "0")) if found else 0
-    if paise <= 0:
-        raise HTTPException(422, "The amount must look like 1,400 or 1400.50")
-    return paise
+    try:
+        return rupees_to_paise(rupees)
+    except ValueError as error:
+        raise HTTPException(422, "The amount must look like 1,400 or 1400.50") from error
 
 
 def to_time(value: str) -> datetime:
@@ -72,7 +74,15 @@ def to_time(value: str) -> datetime:
     return moment if moment.tzinfo else moment.replace(tzinfo=INDIA)
 
 
-def create_web(engine: Engine, bank: BankClient, *, clock: Callable[[], datetime]) -> FastAPI:
+def create_web(
+    engine: Engine,
+    bank: BankClient,
+    *,
+    clock: Callable[[], datetime],
+    reader: Reader | None = None,
+    stopwatch: Callable[[], float] = time.monotonic,
+) -> FastAPI:
+    desk = Desk(engine, bank, reader or NoReader(), clock=clock, stopwatch=stopwatch)
     app = FastAPI(title="RefundSafe", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
@@ -183,7 +193,10 @@ def create_web(engine: Engine, bank: BankClient, *, clock: Callable[[], datetime
     @app.get("/my")
     def my_list(request: Request, user: Annotated[Row, allow("CUSTOMER")]) -> Response:
         with engine.connect() as conn:
-            data = {"cases": pages.read_my_list(conn, user.customer_id)}
+            data = {
+                "cases": pages.read_my_list(conn, user.customer_id),
+                "payments": pages.read_my_payments(conn, user.customer_id, with_cases=False),
+            }
         return show(request, "my_list.html", data, user)
 
     @app.get("/my/cases/{reference}")
@@ -195,6 +208,53 @@ def create_web(engine: Engine, bank: BankClient, *, clock: Callable[[], datetime
         if data is None:
             raise HTTPException(404, "We couldn't find this case in your account")
         return show(request, "my_case.html", data, user)
+
+    # Messages from customers
+
+    def answered(complaint_id: int) -> Response:
+        return RedirectResponse(f"/my/messages/{complaint_id}", 303)
+
+    @app.post("/complaints")
+    def send_message(
+        user: Annotated[Row, allow("CUSTOMER", form=True)],
+        message: Annotated[str, Form(max_length=1000)],
+    ) -> Response:
+        message = message.replace("\x00", "").strip()
+        if not message:
+            raise HTTPException(422, "Please write a message, or choose a payment from the list")
+        return answered(desk.receive(user.customer_id, message))
+
+    @app.post("/my/payments/{payment_id}/report")
+    def report_payment(
+        payment_id: CaseId, user: Annotated[Row, allow("CUSTOMER", form=True)]
+    ) -> Response:
+        return answered(desk.choose(user.customer_id, payment_id))
+
+    @app.get("/my/messages/{complaint_id}")
+    def my_message(
+        request: Request, complaint_id: CaseId, user: Annotated[Row, allow("CUSTOMER")]
+    ) -> Response:
+        with engine.connect() as conn:
+            data = pages.read_my_message(conn, user.customer_id, complaint_id)
+        if data is None:
+            raise NotTheirs
+        return show(request, "my_message.html", data, user)
+
+    @app.get("/messages")
+    def message_list(request: Request, user: Annotated[Row, allow("OPERATIONS")]) -> Response:
+        with engine.connect() as conn:
+            data = {"messages": pages.read_messages(conn)}
+        return show(request, "messages.html", data, user)
+
+    @app.post("/messages/{complaint_id}/answer")
+    def answer_message(
+        complaint_id: CaseId,
+        user: Annotated[Row, allow("OPERATIONS", form=True)],
+        reason: Reason,
+        payment_id: Annotated[str, Form(pattern=r"^[0-9]{0,18}$")] = "",
+    ) -> Response:
+        desk.answer(complaint_id, user, int(payment_id) if payment_id else None, reason)
+        return RedirectResponse("/messages", 303)
 
     # Decisions
 
@@ -286,6 +346,15 @@ def create_web(engine: Engine, bank: BankClient, *, clock: Callable[[], datetime
     def not_allowed(request: Request, error: NotAllowed) -> Response:
         return problem(request, 403, str(error))
 
+    @app.exception_handler(NotTheirs)
+    def not_theirs(request: Request, error: NotTheirs) -> Response:
+        return problem(request, 404, "We couldn't find this in your account")
+
+    @app.exception_handler(TooMany)
+    def too_many(request: Request, error: TooMany) -> Response:
+        return problem(request, 429, str(error))
+
+    @app.exception_handler(AlreadyAnswered)
     @app.exception_handler(ReviewRefused)
     @app.exception_handler(PaymentRefused)
     def refused(request: Request, error: Exception) -> Response:

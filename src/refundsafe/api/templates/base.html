@@ -12,6 +12,7 @@
   <a class="brand" href="/">Refund<b>Safe</b></a>
   <span class="demo">Demo with made-up data</span>
   {% if user %}
+  {% if user.role == "OPERATIONS" %}<nav class="links"><a href="/cases">Cases</a><a href="/messages">Messages</a></nav>{% endif %}
   <form class="who" method="post" action="/logout">
     <input type="hidden" name="token" value="{{ token }}">
     <span>{{ user.username }}, {{ user.role|lower }}</span>

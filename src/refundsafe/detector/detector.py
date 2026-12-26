@@ -13,8 +13,6 @@ from refundsafe.rules.engine import BankStatus, PaymentKind, RuleSet, deadline, 
 from refundsafe.rules.store import RulesUnavailable, load_rules
 from refundsafe.tries import three_tries
 
-ACTOR = "detector"
-
 
 class Detector:
     def __init__(
@@ -24,8 +22,10 @@ class Detector:
         *,
         clock: Callable[[], datetime],
         sleep: Callable[[float], None],
+        actor: str = "detector",
     ):
         self._engine, self._bank, self._clock, self._sleep = engine, bank, clock, sleep
+        self._actor = actor
 
     def run_once(self) -> int:
         """Look at every unfinished payment once. Returns how many cases were opened."""
@@ -41,6 +41,20 @@ class Detector:
             return 0
         rules, problem = three_tries(self._load_rules, lambda found: found[0], self._sleep)
         return sum(self._look_at(payment, rules, problem) for payment in payments)
+
+    def look_at_one(self, payment_id: int) -> None:
+        """Look at one payment now, for example because its customer sent a message."""
+        with self._engine.connect() as conn:
+            payment = conn.execute(
+                text(
+                    "SELECT * FROM payments p WHERE id = :id"
+                    " AND NOT EXISTS (SELECT FROM cases c WHERE c.payment_id = p.id)"
+                ),
+                {"id": payment_id},
+            ).one_or_none()
+        if payment is not None:
+            rules, problem = three_tries(self._load_rules, lambda found: found[0], self._sleep)
+            self._look_at(payment, rules, problem)
 
     def _load_rules(self) -> tuple[RuleSet | None, str | None]:
         try:
@@ -73,7 +87,7 @@ class Detector:
     def _open(self, payment, status, conflict, rules, problem) -> bool:
         now = self._clock()
         with self._engine.begin() as conn:
-            case = open_case(conn, payment.id, rules, actor=ACTOR, now=now)
+            case = open_case(conn, payment.id, rules, actor=self._actor, now=now)
             if not case.created:
                 return False  # another detector was faster
             if status is not None:
@@ -88,9 +102,9 @@ class Detector:
             elif status is None:
                 reason = "The bank did not answer about this payment by the deadline"
             else:
-                apply_decision(conn, case.id, status, actor=ACTOR, now=now)
+                apply_decision(conn, case.id, status, actor=self._actor, now=now)
                 return True
-            move_case(conn, case.id, State.MANUAL_REVIEW, actor=ACTOR, reason=reason, now=now)
+            move_case(conn, case.id, State.MANUAL_REVIEW, actor=self._actor, reason=reason, now=now)
             return True
 
     def _save_status(self, payment: Row, status: BankStatus) -> None:

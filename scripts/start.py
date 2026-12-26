@@ -10,6 +10,8 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timedelta
+from importlib.util import find_spec
+from pathlib import Path
 
 import httpx
 from sqlalchemy import text
@@ -18,6 +20,10 @@ from refundsafe.config import PROJECT, load_settings
 from refundsafe.db import make_engine, upgrade
 from refundsafe.rules.engine import INDIA
 
+MODEL = Path(
+    os.environ.get("REFUNDSAFE_MODEL")
+    or Path.home() / ".cache/refundsafe/models/Qwen3-1.7B-Q4_K_M.gguf"
+)
 WEB, BANK = "http://localhost:8160", "http://127.0.0.1:8161"
 USERS = [  # username, role, is also a customer
     ("asha", "CUSTOMER", True),
@@ -38,13 +44,13 @@ PAYMENTS = [  # customer, rupees, kind, days ago, what the bank knows, what goes
 SETTLE_AFTER = 120  # seconds until the bank decides about Dev's payment
 
 
-def start(module: str) -> subprocess.Popen:
+def start(module: str, *arguments: str) -> subprocess.Popen:
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(["src", "."])}
-    return subprocess.Popen([sys.executable, "-m", module], cwd=PROJECT, env=env)  # noqa: S603
+    return subprocess.Popen([sys.executable, "-m", module, *arguments], cwd=PROJECT, env=env)  # noqa: S603
 
 
-def wait_for(url: str, process: subprocess.Popen) -> None:
-    for _ in range(150):
+def wait_for(url: str, process: subprocess.Popen, seconds: int = 15) -> None:
+    for _ in range(seconds * 10):
         if process.poll() is not None:
             break
         try:
@@ -129,8 +135,22 @@ def plan_problems(owner, bank: httpx.Client, refs: list[str]) -> None:
         bank.post("/sim/faults", json=body).raise_for_status()
 
 
+def start_model() -> subprocess.Popen | None:
+    """The model is optional. Without it, messages go to a person."""
+    if not MODEL.exists() or find_spec("llama_cpp") is None:
+        print("The AI model is not installed, so customer messages go to a person.")
+        return None
+    print("Loading the AI model.", flush=True)
+    model = start("model_server", str(MODEL))
+    try:
+        wait_for("http://127.0.0.1:8162/health", model, seconds=120)
+    except SystemExit:
+        print("The AI model did not start, so customer messages go to a person.")
+    return model
+
+
 def main() -> None:
-    for port in (8160, 8161):
+    for port in (8160, 8161, 8162):
         with socket.socket() as test:
             if test.connect_ex(("127.0.0.1", port)) == 0:
                 raise SystemExit(
@@ -139,8 +159,9 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     owner = make_engine(load_settings().database_url)
     upgrade(owner)
-    processes = []
+    processes, model = [], None
     try:
+        model = start_model()
         processes.append(start("bank_sim"))
         wait_for(f"{BANK}/health", processes[-1])
         with httpx.Client(base_url=BANK, trust_env=False) as bank:
@@ -165,9 +186,10 @@ def main() -> None:
     except KeyboardInterrupt:
         print("\nStopped")
     finally:
-        for process in processes:
+        started = [*processes, model] if model else processes
+        for process in started:
             process.terminate()
-        for process in processes:
+        for process in started:
             process.wait()
 
 
