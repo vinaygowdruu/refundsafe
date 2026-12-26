@@ -60,7 +60,11 @@ class Arena:
         self.http.put("/sim/settings", json=values).raise_for_status()
 
     def _start(self, slot: str, *command: str) -> None:
-        env = {**os.environ, "PYTHONPATH": os.pathsep.join(["src", ".", "tests"])}
+        env = {
+            **os.environ,
+            "PYTHONPATH": os.pathsep.join(["src", ".", "tests"]),
+            "BREAK_IT_PARENT": str(os.getpid()),
+        }
         self.processes[slot] = subprocess.Popen(  # noqa: S603
             [sys.executable, *command], cwd=PROJECT, env=env, stdin=subprocess.DEVNULL
         )

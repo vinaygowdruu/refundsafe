@@ -1,9 +1,13 @@
 """M5: real processes are killed, and the checker that judges them is tested too."""
 
+import os
 import signal
+import subprocess
+import sys
 import time
 from collections import Counter
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from sqlalchemy import text
@@ -13,6 +17,8 @@ from break_it.checker import check
 from break_it.people import People
 from break_it.plan import START, Planned, make_plan
 from break_it.run import run
+from refundsafe.config import PROJECT
+from refundsafe.db import rebuild_database
 from refundsafe.worker.worker import CRASH_POINTS
 
 
@@ -21,6 +27,12 @@ def wait_until(condition, seconds=20):
     while not condition():
         assert time.time() < end, "It took too long"
         time.sleep(0.05)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def leave_nothing_behind(owner_engine):
+    yield
+    rebuild_database(owner_engine)
 
 
 # 5.2 Generator
@@ -63,6 +75,33 @@ def test_t3_killed_at_each_point(arena, point):
     arena.kill("next")
     problems = [p for p in arena.check(plan, finished=True) if "nobody planned" not in p]
     assert problems == []
+
+
+def test_processes_stop_when_the_run_is_interrupted(settings, owner_engine):
+    code = (
+        "import time; from break_it.arena import Arena;"
+        " from refundsafe.config import load_settings;"
+        " a = Arena(load_settings()); a.start('worker', 'w');"
+        " print(*(p.pid for p in a.processes.values()), flush=True); time.sleep(60)"
+    )
+    env = {**os.environ, "PYTHONPATH": "src:.:tests"}
+    parent = subprocess.Popen(
+        [sys.executable, "-c", code], cwd=PROJECT, env=env, stdout=subprocess.PIPE, text=True
+    )
+    children = [int(pid) for pid in parent.stdout.readline().split()]
+    assert len(children) == 2
+    parent.kill()
+    parent.wait()
+    parent.stdout.close()
+
+    def running(pid):
+        try:
+            state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        except FileNotFoundError:
+            return False
+        return state != "Z"
+
+    wait_until(lambda: not any(running(pid) for pid in children), 10)
 
 
 # 5.4 The checker must catch every mistake that we plant
@@ -229,8 +268,6 @@ def test_checker_catches_a_lost_payment(done):
 
 
 def test_checker_does_not_use_the_code_it_checks():
-    from pathlib import Path
-
     import break_it.checker as checker
 
     source = Path(checker.__file__).read_text(encoding="utf-8")

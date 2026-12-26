@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 import httpx
 from sqlalchemy.exc import SQLAlchemyError
 
+from break_it.orphan import stop_with_parent
 from refundsafe.db import make_engine
 from refundsafe.detector.detector import Detector
 from refundsafe.money.bank_client import BankClient
@@ -60,4 +61,5 @@ def main(role: str, name: str, clock: dict, bank_url: str, database_url: str, **
 
 
 if __name__ == "__main__":
+    stop_with_parent()
     main(**json.loads(sys.argv[1]))
