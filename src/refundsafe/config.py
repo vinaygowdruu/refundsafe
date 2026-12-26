@@ -19,6 +19,7 @@ class Settings:
     app_database_url: str = field(repr=False)
     test_app_database_url: str = field(repr=False)
     test_database_url: str = field(repr=False)
+    bank_url: str
     bank_database_url: str = field(repr=False)
     bank_test_database_url: str = field(repr=False)
 
@@ -48,6 +49,7 @@ def load_settings(env_file: Path = PROJECT / ".env") -> Settings:
         app_database_url=need("APP_DATABASE_URL"),
         test_app_database_url=need("TEST_APP_DATABASE_URL"),
         test_database_url=need("TEST_DATABASE_URL"),
+        bank_url=values.get("BANK_URL") or "http://127.0.0.1:8161",
         bank_database_url=need("BANK_DATABASE_URL"),
         bank_test_database_url=need("BANK_TEST_DATABASE_URL"),
     )

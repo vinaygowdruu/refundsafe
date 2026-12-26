@@ -13,16 +13,20 @@ class RulesUnavailable(RuntimeError):
 
 def load_rules(conn: Connection, now: datetime) -> RuleSet:
     """Return the newest version in force. Never falls back to an older one."""
-    rows = conn.execute(
-        text(
-            "SELECT rule_id, version, rule_values FROM rules WHERE version ="
-            " (SELECT max(version) FROM rules WHERE effective_from <= :now)"
-        ),
-        {"now": now},
-    ).all()
-    if not rows:
+    version = conn.execute(
+        text("SELECT max(version) FROM rules WHERE effective_from <= :now"), {"now": now}
+    ).scalar()
+    if version is None:
         raise RulesUnavailable("No rules are in force")
-    version = rows[0].version
+    return load_version(conn, version)
+
+
+def load_version(conn: Connection, version: int) -> RuleSet:
+    """Return one version, for a case that started with it."""
+    rows = conn.execute(
+        text("SELECT rule_id, rule_values FROM rules WHERE version = :version"),
+        {"version": version},
+    )
     found = {row.rule_id: row.rule_values for row in rows}
     try:
         return RuleSet(

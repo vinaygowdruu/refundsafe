@@ -1,6 +1,6 @@
 [project]
 name = "refundsafe"
-version = "0.3.0"
+version = "0.4.0"
 description = "Returns failed UPI payments exactly once, and pays compensation when late"
 requires-python = ">=3.12"
 # Packages are listed in requirements.in and fixed in requirements.lock.
@@ -14,7 +14,7 @@ filterwarnings = [
 ]
 
 [tool.coverage.run]
-omit = ["bank_sim/__main__.py"]
+omit = ["*/__main__.py"]
 
 [tool.ruff]
 line-length = 100
