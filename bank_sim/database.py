@@ -17,6 +17,14 @@ def create_tables(engine: Engine) -> None:
         if conn.execute(text("SELECT to_regclass('bank_payments')")).scalar() is None:
             sql = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
             conn.exec_driver_sql(sql)
+        # Added in M5. Does nothing if the columns are already there.
+        conn.execute(
+            text(
+                "ALTER TABLE sim_settings"
+                " ADD COLUMN IF NOT EXISTS clock_speed double precision NOT NULL DEFAULT 0,"
+                " ADD COLUMN IF NOT EXISTS clock_set_at timestamptz"
+            )
+        )
 
 
 def rebuild_database(engine: Engine) -> None:

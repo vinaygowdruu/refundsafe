@@ -309,3 +309,10 @@ def test_bank_code_does_not_use_refundsafe_code():
     for file in Path(bank_sim.__file__).parent.glob("*.py"):
         if file.name != "__main__.py":  # the launcher reads the shared .env file
             assert "refundsafe" not in file.read_text(encoding="utf-8").lower(), file.name
+
+
+def test_bank_clock_can_run_fast(bank):
+    bank.put("/sim/settings", json={"clock": ist(2027, 1, 4).isoformat(), "clock_speed": 3600})
+    time.sleep(0.5)  # half an hour for the bank
+    completed = reverse(bank).json()["completed_at"]
+    assert "2027-01-04T07:00" <= completed < "2027-01-04T08:30"

@@ -17,7 +17,12 @@ class UnknownPayment(Exception):
 
 
 def bank_time(settings) -> datetime:
-    return settings.clock or datetime.now(UTC)
+    real = datetime.now(UTC)
+    if settings.clock is None:
+        return real
+    if not settings.clock_speed:
+        return settings.clock
+    return settings.clock + (real - settings.clock_set_at) * settings.clock_speed
 
 
 def find(conn: Connection, key: str, settings) -> dict | None:
@@ -99,7 +104,7 @@ def move(
             "reference": None if reason else f"BANK-{secrets.token_hex(6).upper()}",
             "completed": None if reason else now + delay,
             "now": now,
-            "ready": datetime.now(UTC) + delay if slow else None,
+            "ready": datetime.now(UTC) + delay / (settings.clock_speed or 1) if slow else None,
         },
     )
     return _one(conn, "key = :value AND NOT key_forgotten", key)

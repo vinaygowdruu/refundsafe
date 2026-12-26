@@ -2,6 +2,7 @@
 
 import json
 import time
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Response
@@ -49,6 +50,7 @@ class FaultIn(BaseModel):
 
 class SettingsIn(BaseModel):
     clock: AwareDatetime | None = None
+    clock_speed: float = Field(0, ge=0)  # 0: the clock stands still
     hang_seconds: float = Field(5, ge=0)
     slow_seconds: float = Field(3, ge=0)
     seed: int | None = None
@@ -179,6 +181,8 @@ def create_app(engine: Engine) -> FastAPI:
             values["rates"] = json.dumps(values["rates"])
         if not values:
             return
+        if "clock" in values:
+            values["clock_set_at"] = datetime.now(UTC)
         # The names come from SettingsIn, never from the request.
         columns = ", ".join(f"{name} = :{name}" for name in values)
         with engine.begin() as conn:
