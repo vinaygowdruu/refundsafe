@@ -1,5 +1,9 @@
 # Changelog
 
+## After 1.0.0, 27 December 2026
+
+- Review added: `docs/08-review.md`. Only documents changed
+
 ## 1.0.0 (M8 test and release), 27 December 2026
 
 - Test report with all 12 tests, a storm and a calm run, and the cost per case

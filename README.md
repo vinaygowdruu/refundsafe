@@ -106,5 +106,6 @@ Without the model, each message goes to mina, under "Messages".
 | ["Break it" results](docs/05-break-it-results.md) | Does it survive failures? |
 | [Test report](docs/06-test-report.md) | What was tested, and what was measured? |
 | [Demo](docs/07-demo.md) | How do I show it in two minutes? |
+| [Review](docs/08-review.md) | What went wrong, and what was learned? |
 | [CaseFlow merge](docs/04-caseflow-merge.md) | What was combined, and what was left out? |
 | [Changelog](CHANGELOG.md) | What changed? |

@@ -166,7 +166,7 @@ These test the software. They do not score or compare AI models.
 | 1. Requirements | This document | Approved |
 | 2. Design | Architecture, database, states, API, failure plan | Approved |
 | 3. Plan | Small tasks in build order | Approved |
-| **4. Build** | Code with tests, one task at a time | **Now**, at each milestone |
-| 5. Test | T1 to T12 with results | Yes |
-| 6. Release | README, demo, version 1.0 | Yes |
-| 7. Review | Failures found, fixes and lessons | - |
+| 4. Build | Code with tests, one task at a time | Approved, M0 to M7 |
+| 5. Test | T1 to T12 with results | Approved |
+| 6. Release | README, demo, version 1.0 | Approved |
+| 7. Review | Failures found, fixes and lessons | Written |
