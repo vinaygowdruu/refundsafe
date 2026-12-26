@@ -378,5 +378,13 @@ def test_ten_messages_an_hour(world, asha, reader):
     send(asha, "help")
 
 
+def test_customers_cannot_answer_messages(world, web, waiting):
+    world.payment("UPI2")
+    bala = Browser(web).login(add_user(world, "bala", "CUSTOMER", customer_of(world, "UPI2")))
+    form = {"payment_id": "", "reason": "x"}
+    assert bala.post(f"/messages/{waiting}/answer", "/my", **form).status_code == 403
+    assert results(world) == ["NEEDS_PERSON"]
+
+
 def test_staff_cannot_send_messages(mina):
     assert mina.post("/complaints", "/", message="x").status_code == 403

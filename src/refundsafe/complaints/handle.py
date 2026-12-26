@@ -177,7 +177,7 @@ def _search(conn: Connection, customer_id: int, found: Found) -> list[int]:
         {"customer_id": customer_id, "value": value},
     ).all()
     if len(rows) > 1:
-        rows = [row for row in rows if indian_date(row.paid_at) == found.date] or rows
+        rows = [row for row in rows if indian_date(row.paid_at) == found.date]
     return [row.id for row in rows]
 
 
