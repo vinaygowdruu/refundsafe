@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.egg-info/
+build/
+.coverage
+.hypothesis/
+.pytest_cache/
+.ruff_cache/
+private/
