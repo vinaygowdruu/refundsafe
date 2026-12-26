@@ -4,7 +4,7 @@ Finds failed UPI payments, returns each one exactly once, and pays compensation 
 
 Everything is simulated: no real banks, money or customers.
 
-**Status:** M0 (setup) is built. The refund system itself is not built yet.
+**Status:** M1 is built: the rules, database, ledger and case states. It does not move money yet.
 
 ## Run it
 
@@ -13,9 +13,10 @@ You need Ubuntu 24.04, on its own or in WSL. Docker is not needed.
 ```bash
 ./scripts/setup.sh   # Python packages and PostgreSQL databases
 ./scripts/test.sh    # code checks and tests
+./scripts/demo.sh    # shows the rules, the ledger and refused actions
 ```
 
-On Windows with WSL Ubuntu, double-click `1 - Setup and test.bat`.
+On Windows with WSL Ubuntu, double-click `1 - Setup and test.bat`, then `2 - Demo.bat`.
 
 ## Documents
 

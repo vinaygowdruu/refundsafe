@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (M1 rules and database), 26 December 2026
+
+- Deadlines, compensation and decisions, as pure functions
+- Database tables, double-entry ledger, add-only history and case states
+- Demo: `scripts/demo.sh`
+- Design 1.2: separate database users for the owner and the application, closed ledger transactions, and open question D9
+- Fixed: the first schema change failed to load because of `%` signs in the SQL file. Every database test depends on it, so they cover it
+
 ## 0.1.0 (M0 setup), 26 December 2026
 
 - Project folder, settings, setup script, code checks and first tests

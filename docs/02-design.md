@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 2 of 7: Design |
-| Version | 1.1, approved by Vinay on 26 December 2026 (changes are in `CHANGELOG.md`) |
+| Version | 1.2, waiting for approval with M1 (1.1 was approved on 26 December 2026; changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Based on | `01-requirements.md` version 1.1 |
 | Covers | PC version (F1 to F13) |
@@ -124,6 +124,8 @@ Reversals and compensation use the same path.
 - **Money** is a whole number of paise (`BIGINT`).
 - **One case per payment, ever,** which is stricter than F2's "one open case". A repeat complaint joins the existing case.
 - **Add only:** the application's database user has no permission to update or delete ledger or audit rows, and a trigger blocks it too.
+- **Two database users:** `refundsafe` owns the tables and only runs schema changes. `refundsafe_app` runs the application and can never delete anything. With a single user, the application could give itself back any right we took away.
+- **Old ledger transactions are closed:** entries can only be added in the same database transaction that created them.
 
 ### Ledger entries
 
@@ -291,3 +293,9 @@ refundsafe/
 | D6 | Can one payment ever have a second case? | No. One case per payment, for life |
 | D7 | When an approval is declined, what happens? | A person reviews it, because the money may still be owed |
 | D8 | If a payment is still pending on its deadline date? | Send it to a person; never reverse a payment that may still succeed |
+
+### Open, to decide before M4
+
+| ID | Question | Suggestion |
+|---|---|---|
+| D9 | The bank refuses a reversal for good, for example because the account is closed. The case is stuck in manual review, because the design allows only another check. How does it end? | Add a state `PAID_ANOTHER_WAY`. It needs the bank's refusal, a second person's approval and a payment reference |
