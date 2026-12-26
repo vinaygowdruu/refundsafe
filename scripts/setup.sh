@@ -43,8 +43,8 @@ make_db() {     # database, owner
     "SELECT format('CREATE DATABASE %I OWNER %I ENCODING ''UTF8'' TEMPLATE template0', :'d', :'o') WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'d') \\gexec" \
     "REVOKE ALL ON DATABASE :\"d\" FROM PUBLIC;" | as_postgres psql -q -v ON_ERROR_STOP=1 -v d="$1" -v o="$2"
 }
+secret() { "$PYTHON" -c 'import secrets; print(secrets.token_hex(16))'; }
 if [ ! -f .env ]; then
-  secret() { "$PYTHON" -c 'import secrets; print(secrets.token_hex(16))'; }
   OURS=$(secret); BANK=$(secret)
   make_role refundsafe "$OURS"
   make_role bank_sim "$BANK"
@@ -58,14 +58,23 @@ END
   mv .env.new .env
   umask 022
 fi
+if ! grep -q '^APP_DATABASE_URL=' .env; then   # added in M1
+  APP=$(secret)
+  make_role refundsafe_app "$APP"
+  printf 'APP_DATABASE_URL=postgresql://refundsafe_app:%s@127.0.0.1:%s/refundsafe\nTEST_APP_DATABASE_URL=postgresql://refundsafe_app:%s@127.0.0.1:%s/refundsafe_test\n' \
+    "$APP" "$PORT" "$APP" "$PORT" >> .env
+fi
 make_db refundsafe refundsafe
 make_db refundsafe_test refundsafe
+as_postgres psql -q -c 'GRANT CONNECT ON DATABASE refundsafe, refundsafe_test TO refundsafe_app' \
+  -c 'GRANT refundsafe_app TO refundsafe'   # lets tests act as the application
 make_db bank_sim bank_sim
 make_db bank_sim_test bank_sim
 
-echo "4/4 Installing Python packages"
+echo "4/4 Installing Python packages and creating tables"
 [ -x "$VENV/bin/python" ] || "$PYTHON" -m venv "$VENV"
 "$VENV/bin/pip" install -q --disable-pip-version-check -r requirements.lock
+PYTHONPATH=src "$VENV/bin/python" -m refundsafe.db
 
 echo
 echo "Ready: $("$VENV/bin/python" --version), PostgreSQL $(as_postgres psql -qAtc 'SHOW server_version')"

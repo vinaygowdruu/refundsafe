@@ -14,7 +14,10 @@ class MissingSetting(RuntimeError):
 @dataclass(frozen=True)
 class Settings:
     # repr=False keeps passwords out of logs and error messages.
+    # The owner creates tables. The application has fewer rights.
     database_url: str = field(repr=False)
+    app_database_url: str = field(repr=False)
+    test_app_database_url: str = field(repr=False)
     test_database_url: str = field(repr=False)
     bank_database_url: str = field(repr=False)
     bank_test_database_url: str = field(repr=False)
@@ -42,6 +45,8 @@ def load_settings(env_file: Path = PROJECT / ".env") -> Settings:
 
     return Settings(
         database_url=need("DATABASE_URL"),
+        app_database_url=need("APP_DATABASE_URL"),
+        test_app_database_url=need("TEST_APP_DATABASE_URL"),
         test_database_url=need("TEST_DATABASE_URL"),
         bank_database_url=need("BANK_DATABASE_URL"),
         bank_test_database_url=need("BANK_TEST_DATABASE_URL"),

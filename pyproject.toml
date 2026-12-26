@@ -1,6 +1,6 @@
 [project]
 name = "refundsafe"
-version = "0.1.0"
+version = "0.2.0"
 description = "Returns failed UPI payments exactly once, and pays compensation when late"
 requires-python = ">=3.12"
 # Packages are listed in requirements.in and fixed in requirements.lock.
@@ -11,10 +11,12 @@ addopts = "-q --strict-markers"
 
 [tool.ruff]
 line-length = 100
+src = ["src", ".", "tests"]
 target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101"]
+"tests/*" = ["S101", "S608"]
+"scripts/demo.py" = ["BLE001"]
