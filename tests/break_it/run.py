@@ -31,16 +31,17 @@ class Result:
     numbers: dict[str, int] = field(default_factory=dict)
 
 
-def run(seed: int, count: int, *, limit: float = 400) -> Result:
+def run(seed: int, count: int, *, limit: float = 400, calm: bool = False) -> Result:
     result = Result(seed, count)
     plan = make_plan(seed, count)
     rng = random.Random(f"killer {seed}")  # noqa: S311
     with Arena(load_settings()) as arena:
         people = People(arena)
         arena.load(plan)
-        arena.sim(seed=seed, rates=RATES)
+        if not calm:
+            arena.sim(seed=seed, rates=RATES)
         roles = {f"worker{n}": "worker" for n in range(WORKERS)} | {"detector": "detector"}
-        death = {"worker": {"die_chance": 0.01}, "detector": {}}
+        death = {"worker": {} if calm else {"die_chance": 0.01}, "detector": {}}
         for slot, role in roles.items():
             arena.start(role, slot, **death[role])
 
@@ -55,14 +56,14 @@ def run(seed: int, count: int, *, limit: float = 400) -> Result:
                 if arena.processes[slot].poll() is not None:  # it killed itself
                     arena.deaths[role] += 1
                     arena.start(role, slot, **death[role])
-            if now >= next_kill:
+            if now >= next_kill and not calm:
                 next_kill = now + rng.uniform(0.3, 1.5)
                 slot = rng.choice(list(roles))
                 arena.kill(slot)  # found and restarted on the next round
                 if rng.random() < 0.15:
                     arena.cut_database_connections()
                     cuts += 1
-            if bank_kills < 2 and now - began > 8 * (bank_kills + 1):
+            if not calm and bank_kills < 2 and now - began > 8 * (bank_kills + 1):
                 arena.kill("bank")
                 arena.deaths["bank"] += 1
                 bank_kills += 1
@@ -76,6 +77,7 @@ def run(seed: int, count: int, *, limit: float = 400) -> Result:
             time.sleep(0.1)
 
         chaos_seconds = time.time() - began
+        measured = numbers(arena)  # before people finish the rest
         waiting = arena.number("SELECT count(*) FROM cases WHERE state = 'MANUAL_REVIEW'")
         closed_alone = arena.number("SELECT count(*) FROM cases WHERE state = 'CLOSED'")
         result.problems += arena.check(plan, finished=False)
@@ -93,7 +95,10 @@ def run(seed: int, count: int, *, limit: float = 400) -> Result:
             time.sleep(0.2)
         arena.http.get("/movements/finish-slow-payments")
         result.problems += arena.check(plan, finished=True)
-        result.numbers = numbers(arena) | {
+        found = numbers(arena)
+        found.pop("recovered")
+        result.numbers = found | {
+            "recovered by itself": measured["recovered"],
             "closed without a person": closed_alone,
             "sent to a person": waiting,
             "worker deaths": arena.deaths["worker"],
@@ -114,6 +119,18 @@ def numbers(arena: Arena) -> dict[str, int]:
             "payments sent again": one(
                 "SELECT count(*) FROM bank_calls WHERE op = 'PAY' AND attempt > 1"
             ),
+            "first requests": one("SELECT count(DISTINCT key) FROM bank_calls WHERE op = 'PAY'"),
+            # Sent again although an earlier request had already reached the bank's books.
+            "needless repeats": one(
+                "SELECT count(*) FROM bank_calls b WHERE op = 'PAY' AND EXISTS ("
+                " SELECT FROM bank_calls a WHERE a.key = b.key AND a.op = 'PAY' AND a.id < b.id"
+                " AND coalesce(a.fault, '') NOT IN ('TIMEOUT_BEFORE', 'TRAVELLING'))"
+            ),
+            # Paid in the end, although the first request alone was not enough.
+            "recovered": one(
+                "SELECT count(*) FROM bank_movements m WHERE status = 'COMPLETED'"
+                " AND (SELECT count(*) FROM bank_calls c WHERE c.key = m.key) > 1"
+            ),
             "refunds paid": one(
                 "SELECT count(*) FROM bank_movements WHERE kind = 'REVERSAL'"
                 " AND status = 'COMPLETED'"
@@ -129,11 +146,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("seeds", nargs="*", type=int, default=[1, 2, 3, 4, 5])
     parser.add_argument("--count", type=int, default=1000)
+    parser.add_argument("--calm", action="store_true", help="nothing goes wrong, to compare")
     options = parser.parse_args()
     failed = False
     for seed in options.seeds:
         print(f"\nSeed {seed}: {options.count} payments", flush=True)
-        result = run(seed, options.count)
+        result = run(seed, options.count, calm=options.calm)
         for name, value in result.numbers.items():
             print(f"  {name:26} {value:>6,}")
         for problem in result.problems[:20]:
