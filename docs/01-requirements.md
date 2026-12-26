@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 1 of 7: Requirements |
-| Version | 1.1, approved by Vinay on 26 December 2026 (changes are in `CHANGELOG.md`) |
+| Version | 1.2, with F21 and T12 added after decision D9 on 26 December 2026 (changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Owner | Vinay (Madhawaddithya N Gowda) |
 
@@ -82,6 +82,7 @@ This is a learning project, not legal advice. R1 to R7 were checked against the 
 | F11 | Record each decision with its rule ID and rule version | PC |
 | F12 | Read a customer's message and extract transaction ID, amount and date | PC |
 | F13 | Show each case's steps, deadline and money movements on a screen | PC |
+| F21 | Close a case that was paid another way, after the bank refused for good and a second person agreed | PC |
 | F14 | Support several banks with different APIs and failures | Later |
 | F15 | Run many workers without two taking the same case | Later |
 | F16 | Recover from an outage with 50,000 failed payments, most urgent first | Later |
@@ -129,6 +130,7 @@ This is a learning project, not legal advice. R1 to R7 were checked against the 
 | T9 | Message tries to override the rules | Decision unchanged |
 | T10 | "Break it" run: 1,000 cases with random crashes and bank failures, with 5 seeds | No duplicates or losses; ledger balances; expected results, ledger and bank records agree |
 | T11 | Try to resend a movement 24 hours after it was first sent | Refused; status can still be checked |
+| T12 | Close a refused case as "paid another way" with the wrong amount, no second person, or a reference used before | Refused |
 
 These test the software. They do not score or compare AI models.
 
@@ -165,6 +167,6 @@ These test the software. They do not score or compare AI models.
 | 2. Design | Architecture, database, states, API, failure plan | Approved |
 | 3. Plan | Small tasks in build order | Approved |
 | **4. Build** | Code with tests, one task at a time | **Now**, at each milestone |
-| 5. Test | T1 to T11 with results | Yes |
+| 5. Test | T1 to T12 with results | Yes |
 | 6. Release | README, demo, version 1.0 | Yes |
 | 7. Review | Failures found, fixes and lessons | - |

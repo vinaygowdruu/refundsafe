@@ -8,7 +8,7 @@
 - Missing rules: three tries, then a person
 - Demo: `scripts/demo.sh` shows M4
 - Design 1.5: closed a gap where one person could push a declined refund through. A new move, `MANUAL_REVIEW` to `AWAITING_APPROVAL`, and one decision per approver
-- D9 is still open, so a refund that the bank refuses for good waits with a person
+- Paid another way (D9): closes a case after the bank refused for good, with a second person and a payment reference. Requirements 1.2 (F21, T12), design 1.6 and plan 1.2 (task 4.6)
 - Test added after a sabotage check found a gap: a review gives five new checks
 
 ## 0.4.0 (M3 safe money movement), 26 December 2026

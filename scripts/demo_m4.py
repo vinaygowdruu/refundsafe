@@ -4,6 +4,11 @@ from demo_m3 import START, Demo, running
 from sqlalchemy import text
 
 from refundsafe.cases.approvals import NotAllowed, decide_approval
+from refundsafe.cases.other_payment import (
+    PaymentRefused,
+    decide_other_payment,
+    propose_other_payment,
+)
 from refundsafe.cases.review import ReviewRefused, review_case
 from refundsafe.detector.detector import Detector
 from refundsafe.money.bank_client import BankClient
@@ -13,6 +18,7 @@ PAYMENTS = [  # customer, reference, rupees, what the bank knows
     ("Bala", "UPI-BALA", 500, "SUCCEEDED"),
     ("Chitra", "UPI-CHITRA", 15_000, "FAILED"),
     ("Dev", "UPI-DEV", 900, "PENDING"),
+    ("Esha", "UPI-ESHA", 1_200, "FAILED"),
 ]
 
 
@@ -69,9 +75,17 @@ def main() -> None:
         customers = add_everyone(demo)
         bank = BankClient(demo.http)
 
-        print("\n1. Four payments look unfinished. Nobody has complained.")
+        print("\n1. Five payments look unfinished. Nobody has complained.")
         print("   The detector asks the bank about each one:\n")
         Detector(demo.app, bank, clock=lambda: demo.now, sleep=lambda s: None).run_once()
+        with demo.app.connect() as conn:
+            sql = (
+                "SELECT c.id FROM cases c JOIN payments p ON p.id = c.payment_id"
+                " WHERE p.transaction_id = 'UPI-ESHA'"
+            )
+            esha = conn.execute(text(sql)).scalar_one()
+        closed = {"fault": "REFUSE", "key": f"rs:{esha}:reversal"}
+        demo.http.post("/sim/faults", json=closed).raise_for_status()
         demo.run(demo.worker("worker"))
         cases = show(demo)
 
@@ -108,8 +122,37 @@ def main() -> None:
         demo.http.patch("/sim/payments/UPI-DEV", json={"status": "FAILED"}).raise_for_status()
         print(f"  The bank now says it failed      Mina looks again: {look_again()}")
 
+        print("\n4. Esha's account is closed, so the bank refused for good")
+        print("   Mina paid her Rs 1,400 by NEFT: Rs 1,200, and Rs 200 for two late days\n")
+
+        def record(rupees):
+            with demo.app.begin() as conn:
+                propose_other_payment(
+                    conn,
+                    esha,
+                    operator,
+                    amount=rupees * 100,
+                    reference="NEFT-7781",
+                    paid_at=demo.now,
+                    reason="Account closed",
+                    now=demo.now,
+                )
+
+        try:
+            record(1_200)
+            raise SystemExit("The compensation is missing, so this should have been refused")
+        except PaymentRefused as error:
+            print(f"  Mina records only Rs 1,200       REFUSED: {error}")
+        record(1_400)
+        print("  Mina records Rs 1,400            WAITING for a second person")
+        tara = add_user(demo, "tara", "APPROVER")
+        state = decide_other_payment(
+            demo.app, bank, esha, tara, approved=True, reason="On the statement", now=demo.now
+        )
+        print(f"  Tara agrees                      {state}")
+
         demo.run(demo.worker("worker"))
-        print("\n4. The end\n")
+        print("\n5. The end\n")
         show(demo)
         paid = demo.bank_paid()
         print("\n  From the bank's own records:")

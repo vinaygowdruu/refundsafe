@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 2 of 7: Design |
-| Version | 1.5, waiting for approval with M4 (1.4 was approved with M3 on 26 December 2026; changes are in `CHANGELOG.md`) |
+| Version | 1.6, waiting for approval with M4. D9 was approved on 26 December 2026 (1.4 was approved with M3 on 26 December 2026; changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Based on | `01-requirements.md` version 1.1 |
 | Covers | PC version (F1 to F13) |
@@ -68,6 +68,7 @@ stateDiagram-v2
   MANUAL_REVIEW --> REVERSING: check the same key again
   MANUAL_REVIEW --> COMPENSATING: check the same key again
   MANUAL_REVIEW --> REJECTED: bank says the payment succeeded
+  MANUAL_REVIEW --> PAID_ANOTHER_WAY: bank refused for good, second person agrees
 ```
 
 - Any move not shown is refused by the code.
@@ -126,6 +127,7 @@ Reversals and compensation use the same path.
 | `cases` | id, reference, payment, state, deadline, rule version, lease, row version | **Unique payment** |
 | `movements` | id, case, kind, key, amount, status, bank reference, bank time, first sent time, checks made | **Unique case and kind; unique key** |
 | `approvals` | case, approver, decision, reason, time | One decision per approver on each case |
+| `other_payments` | case, amounts, reference, who recorded it, who decided | **One reference per case; two different people; a decision is final** |
 | `ledger_transactions` | id, movement or case, kind, time | Unique source and kind |
 | `ledger_entries` | transaction, account, debit, credit | **Debits equal credits, checked at commit** |
 | `audit_events` | case, who, from state, to state, rule ID and version, time | **Add only** |
@@ -318,10 +320,14 @@ refundsafe/
 | D7 | When an approval is declined, what happens? | A person reviews it, because the money may still be owed |
 | D8 | If a payment is still pending on its deadline date? | Send it to a person; never reverse a payment that may still succeed |
 
-### Open, to decide before M8
+| D9 | The bank refuses for good, for example because the account is closed. How does the case end? | `PAID_ANOTHER_WAY`. It needs the bank's refusal, a second person's approval and a payment reference |
 
-Until D9 is decided, these cases stay in manual review and no money moves.
+### How D9 works
 
-| ID | Question | Suggestion |
-|---|---|---|
-| D9 | The bank refuses a reversal for good, for example because the account is closed. The case is stuck in manual review, because the design allows only another check. How does it end? | Add a state `PAID_ANOTHER_WAY`. It needs the bank's refusal, a second person's approval and a payment reference |
+1. Operations records the amount, date and reference of a payment made outside RefundSafe.
+2. The amount must be exactly what is owed, including compensation up to the day of that payment.
+3. An approver who has not worked on the case agrees or declines.
+4. Just before closing, the bank is asked about the key once more. If it says it paid after all, the case stays open.
+5. The ledger records it, and nothing is owed any more.
+
+One reference can close only one case.

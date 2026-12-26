@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stage | 3 of 7: Plan |
-| Version | 1.1, approved by Vinay on 26 December 2026 (changes are in `CHANGELOG.md`) |
+| Version | 1.2, with task 4.6 for D9; 1.1 approved by Vinay on 26 December 2026 (changes are in `CHANGELOG.md`) |
 | Date | 26 December 2026 |
 | Based on | Requirements 1.1 and design 1.1 |
 | Covers | PC version (F1 to F13) |
@@ -83,6 +83,7 @@ M5 comes before the screens and AI on purpose: we prove the money is safe first.
 | 4.3 | Approvals above ₹10,000 | T8 passes; ₹10,000 exactly needs no approval |
 | 4.4 | Manual review | A person can check the same key again but cannot create a new one, or resend after 24 hours |
 | 4.5 | Missing rules | T6 passes: 3 tries, then a person |
+| 4.6 | Paid another way (D9) | T12 passes; the ledger shows nothing owed |
 
 ### M5 "Break it" run
 
@@ -119,7 +120,7 @@ Task 5.4 matters: a checker that has never caught a mistake proves nothing.
 
 | ID | Task | Done when |
 |---|---|---|
-| 8.1 | Full test report, T1 to T11, with cases completed, wrong actions, recoveries, cost per case and unnecessary bank calls | Every result is recorded; every PC requirement has a test; coverage is 90% or more |
+| 8.1 | Full test report, T1 to T12, with cases completed, wrong actions, recoveries, cost per case and unnecessary bank calls | Every result is recorded; every PC requirement has a test; coverage is 90% or more |
 | 8.2 | Clean install with the internet off | Works from the README alone |
 | 8.3 | README with architecture, results, failures and limits | A stranger can understand and run it |
 | 8.4 | Two-minute demo script | Shows the bank paying, the reply lost and one refund |

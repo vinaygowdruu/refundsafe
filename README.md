@@ -4,7 +4,7 @@ Finds failed UPI payments, returns each one exactly once, and pays compensation 
 
 Everything is simulated: no real banks, money or customers.
 
-**Status:** M4 is built: failed payments are found without a complaint and returned once, late ones get compensation, and large ones need approval. The big failure test (M5) comes next.
+**Status:** M4 is built: failed payments are found without a complaint and returned once, late ones get compensation, large ones need approval, and refunds the bank refuses for good can be closed safely. The big failure test (M5) comes next.
 
 ## Run it
 
