@@ -3,6 +3,7 @@
 ## After 1.0.0, 27 December 2026
 
 - Review added: `docs/08-review.md`. Only documents changed
+- MIT license added
 
 ## 1.0.0 (M8 test and release), 27 December 2026
 

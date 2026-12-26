@@ -109,3 +109,7 @@ Without the model, each message goes to mina, under "Messages".
 | [Review](docs/08-review.md) | What went wrong, and what was learned? |
 | [CaseFlow merge](docs/04-caseflow-merge.md) | What was combined, and what was left out? |
 | [Changelog](CHANGELOG.md) | What changed? |
+
+## License
+
+[MIT](LICENSE). The optional AI model, Qwen3 1.7B, is not part of this repository and has its own license, Apache 2.0.
